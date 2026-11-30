@@ -37,12 +37,16 @@ class SheetService
      * La hoja donde cae ese día: la que ya lo cubre (enviada, devuelta o aprobada) o, si el día sigue abierto, el borrador de la semana
      * (que se crea si falta). Una semana sin envíos por partes tiene una sola hoja, como siempre.
      */
-    public function forWeek(User $user, string $date): Timesheet
+    public function forWeek(User $user, string $date, ?int $projectId = null): Timesheet
     {
         $day = CarbonImmutable::parse($date)->toDateString();
         $end = Week::ending($day, $user->company->rules()->weekStart());
         $sheets = $this->weekSheets($user, $end);
-        if ($cover = $sheets->first(fn (Timesheet $s) => $s->covers($day))) {
+        // Una línea de un proyecto devuelto por separado va a la hoja de ese proyecto; lo demás, a la hoja que cubre el día.
+        if ($projectId && ($own = $sheets->first(fn (Timesheet $s) => (int) $s->project_id === $projectId && $s->covers($day)))) {
+            return $own;
+        }
+        if ($cover = $sheets->first(fn (Timesheet $s) => $s->project_id === null && $s->covers($day))) {
             return $cover;
         }
         if ($draft = $sheets->firstWhere('status', Timesheet::DRAFT)) {
@@ -81,8 +85,8 @@ class SheetService
             $resubmit = collect();
             for ($d = CarbonImmutable::parse($start); $d->toDateString() <= $through; $d = $d->addDay()) {
                 $day = $d->toDateString();
-                $cover = $sheets->first(fn (Timesheet $s) => $s->covers($day));
-                if ($cover === null) {
+                $covers = $sheets->filter(fn (Timesheet $s) => $s->covers($day));
+                if ($covers->isEmpty()) {
                     $cur = $cur === null ? [$day, $day] : [$cur[0], $day];
                     continue;
                 }
@@ -90,7 +94,8 @@ class SheetService
                     $blocks[] = $cur;
                     $cur = null;
                 }
-                if ($cover->status === Timesheet::RETURNED) {
+                // Todas las hojas devueltas que cubren el día se reenvían: la de la semana y las de un proyecto devuelto por separado.
+                foreach ($covers->where('status', Timesheet::RETURNED) as $cover) {
                     $resubmit->put($cover->id, $cover);
                 }
             }
@@ -112,7 +117,7 @@ class SheetService
             // Una hoja devuelta que cubría la semana completa y se reenvía "hasta" un día anterior al fin de la semana se parte: queda como
             // una parte hasta ese día y lo que sigue pasa a un borrador, que sigue abierto. (Antes se reenviaba entera y bloqueaba días que aún no llegan.)
             foreach ($resubmit as $r) {
-                if ($r->period_start === null && $through < $end) {
+                if ($r->period_start === null && $r->project_id === null && $through < $end) {
                     $r->forceFill(['period_start' => $start, 'period_end' => $through, 'part' => $r->part ?: ((int) $sheets->max('part') + 1)])->save();
                     $later = TimeEntry::where('timesheet_id', $r->id)->where('work_date', '>', $through)->pluck('id');
                     if ($later->isNotEmpty()) {
@@ -527,6 +532,77 @@ class SheetService
         }
         $this->approvals->notifyWorkerDecision($sheet, 'returned');
         return $sheet;
+    }
+
+    /**
+     * Devuelve UN proyecto de la hoja: sus líneas pasan a una hoja propia, devuelta a la persona con el comentario, y el resto de la hoja
+     * sigue su curso con las aprobaciones que ya tenía (si con eso ya no le falta nada, avanza o queda aprobada). Al reenviarse, ese
+     * proyecto pasa otra vez por la aprobación interna y la del cliente. Si la hoja solo tiene ese proyecto, es la devolución de siempre.
+     * $via 'internal': un aprobador interno; otro valor: el aprobador externo ($approver) o el dueño ($user), con las reglas de return().
+     * @return Timesheet la hoja devuelta (la nueva, o la misma si era el único proyecto)
+     */
+    public function returnProject(Timesheet $sheet, int $projectId, ?Approver $approver, ?User $user, string $via, string $comment, ?int $expectedVersion = null): Timesheet
+    {
+        $sheet->refresh();
+        $mine = $sheet->entries()->where('project_id', $projectId)->get(['id', 'service_id']);
+        if ($mine->isEmpty()) {
+            throw ValidationException::withMessages(['project_id' => __('Esta hoja no tiene horas de ese proyecto.')]);
+        }
+        $whole = fn () => $via === 'internal' ? $this->internalReturn($sheet, $user, $comment, $expectedVersion) : $this->return($sheet, $approver, $user, $via, $comment, $expectedVersion);
+        if (! $sheet->entries()->where('project_id', '!=', $projectId)->exists()) {
+            return $whole();
+        }
+        $comment = trim($comment);
+        if (mb_strlen($comment) < 3) {
+            throw ValidationException::withMessages(['comment' => __('Para devolver una hoja hay que escribir un comentario.')]);
+        }
+        if ($via === 'internal') {
+            $this->guardInternal($sheet, $expectedVersion);
+        } else {
+            if ($sheet->status !== Timesheet::SUBMITTED) {
+                throw ValidationException::withMessages(['status' => __('Esta hoja ya no está pendiente de aprobación.')]);
+            }
+            if ($expectedVersion !== null && $expectedVersion !== (int) $sheet->version) {
+                throw ValidationException::withMessages(['version' => __('La hoja cambió después de enviarse; revisa la versión nueva.')]);
+            }
+            $this->guardStage($sheet, $approver, $user, $via);
+            if ($approver !== null && ! $this->external->partsOf($sheet, $approver)->contains(fn ($p) => (int) $p['project']->id === $projectId)) {
+                throw ValidationException::withMessages(['project_id' => __('Ese proyecto no te toca aprobarlo.')]);
+            }
+        }
+        $stage = $sheet->stage ?: Timesheet::STAGE_EXTERNAL;
+        $by = $approver?->name ?? $user?->name;
+        $project = \App\Models\Project::findOrFail($projectId);
+
+        $new = DB::transaction(function () use ($sheet, $projectId, $project, $mine, $approver, $user, $via, $comment, $stage, $by) {
+            $new = Timesheet::create([
+                'company_id' => $sheet->company_id, 'user_id' => $sheet->user_id, 'week_ending' => $sheet->week_ending->toDateString(),
+                'part' => (int) Timesheet::where('user_id', $sheet->user_id)->where('week_ending', $sheet->week_ending->toDateString())->max('part') + 1,
+                'period_start' => $sheet->period_start?->toDateString(), 'period_end' => $sheet->period_end?->toDateString(), 'project_id' => $projectId,
+                'status' => Timesheet::RETURNED, 'stage' => null, 'version' => $sheet->version, 'submitted_at' => $sheet->submitted_at, 'late' => $sheet->late,
+                'submission_note' => $sheet->submission_note, 'decided_at' => now(), 'decided_by_approver_id' => $approver?->id, 'decided_by_user_id' => $user?->id,
+                'decided_via' => $via, 'return_comment' => mb_substr($comment, 0, 1000), 'return_stage' => $stage,
+            ]);
+            // Las líneas del proyecto cambian de hoja (sin pasar por el modelo: la hoja de origen está enviada y bloqueada).
+            TimeEntry::whereIn('id', $mine->pluck('id'))->update(['timesheet_id' => $new->id]);
+            $sheet->internalApprovals()->where('project_id', $projectId)->delete();
+            $sheet->externalApprovals()->whereIn('service_id', $mine->pluck('service_id')->filter()->unique()->all() ?: [0])->delete();
+            $new->recalcTotal();
+            $sheet->refresh()->recalcTotal();
+            $this->log($new, 'returned', $by, $via, ['comment' => $comment, 'stage' => $stage, 'project' => $project->code, 'from_sheet' => $sheet->id]);
+            $this->log($sheet, 'project_returned', $by, $via, ['comment' => $comment, 'stage' => $stage, 'project' => $project->code, 'to_sheet' => $new->id]);
+            return $new;
+        });
+
+        // Lo que queda de la hoja: si ya no le falta ninguna aprobación en su etapa, avanza (o queda aprobada).
+        $sheet->refresh();
+        if ($sheet->stage === Timesheet::STAGE_INTERNAL && $this->internal->pendingParts($sheet)->isEmpty()) {
+            $this->finishInternal($sheet, $user);
+        } elseif ($sheet->stage === Timesheet::STAGE_EXTERNAL && $this->external->pendingParts($sheet)->isEmpty()) {
+            $this->finalApprove($sheet, null, null, $via === 'internal' ? 'app' : $via, false);
+        }
+        $this->approvals->notifyWorkerDecision($new, 'returned', $by);
+        return $new->refresh();
     }
 
     /**

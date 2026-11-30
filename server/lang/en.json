@@ -464,5 +464,7 @@
     "Devueltas": "Returned",
     "Horas de la compañía": "Company hours",
     "No encontramos esa hoja o no te toca aprobarla.": "We could not find that timesheet, or it is not yours to approve.",
-    "No se pudo aprobar esta hoja.": "This timesheet could not be approved."
+    "No se pudo aprobar esta hoja.": "This timesheet could not be approved.",
+    "Esta hoja no tiene horas de ese proyecto.": "This timesheet has no hours for that project.",
+    "Ese proyecto no te toca aprobarlo.": "That project is not yours to approve."
 }

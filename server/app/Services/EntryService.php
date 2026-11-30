@@ -140,7 +140,7 @@ class EntryService
                 $this->fail('hours', __('Pasa del máximo de horas por día (:max).', ['max' => $rules->get('max_day_hours')]));
             }
 
-            $newSheet = $this->sheets->forWeek($user, $date);
+            $newSheet = $this->sheets->forWeek($user, $date, $project->id);
             if ($newSheet->isLocked()) {
                 throw new SheetLockedException();
             }

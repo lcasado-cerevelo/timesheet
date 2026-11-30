@@ -31,8 +31,19 @@ class SheetController extends Controller
     public function week(Request $request)
     {
         $date = $request->validate(['date' => 'required|date_format:Y-m-d'])['date'];
-        $sheet = $this->sheets->forWeek($request->user(), $date);
+        $sheet = $this->working($request->user(), $date);
         return response()->json($this->weekPayload($request->user(), $sheet));
+    }
+
+    /** La hoja de trabajo de la semana: si un proyecto volvió devuelto por separado, esa (es la que hay que corregir); si no, la que cubre el día. */
+    private function working(\App\Models\User $user, string $date): Timesheet
+    {
+        $sheet = $this->sheets->forWeek($user, $date);
+        if ($sheet->isLocked()) {
+            $back = $this->sheets->weekSheets($user, $sheet->week_ending->toDateString())->first(fn ($s) => $s->project_id !== null && $s->status === Timesheet::RETURNED);
+            return $back ?? $sheet;
+        }
+        return $sheet;
     }
 
     /**
@@ -53,13 +64,16 @@ class SheetController extends Controller
             'total_hours' => (float) $s->total_hours, 'submitted_at' => $s->submitted_at, 'return_comment' => $s->return_comment,
             'decided_at' => $s->decided_at,
             'return_by' => $s->status === Timesheet::RETURNED ? ($s->decidedByApprover?->name ?? $s->decidedByUser?->name) : null,
+            'project_scope' => $this->scopeOf($s),
         ])->values();
         $days = [];
         for ($d = CarbonImmutable::parse(Week::starting($end)); $d->toDateString() <= $end; $d = $d->addDay()) {
             $day = $d->toDateString();
-            $cover = $sheets->first(fn ($s) => $s->covers($day));
+            $cover = $sheets->first(fn ($s) => $s->project_id === null && $s->covers($day));
+            // Proyectos devueltos por separado: sus líneas se pueden corregir aunque el resto del día siga enviado o aprobado.
+            $open = $sheets->filter(fn ($s) => $s->project_id !== null && $s->covers($day) && ! $s->isLocked())->pluck('project_id')->map(fn ($i) => (int) $i)->values()->all();
             $days[] = ['date' => $day, 'sheet_id' => ($cover ?? $working)->id, 'part' => ($cover ?? $working)->part,
-                'status' => $cover?->status ?? Timesheet::DRAFT, 'locked' => (bool) $cover?->isLocked(), 'open' => $cover === null];
+                'status' => $cover?->status ?? Timesheet::DRAFT, 'locked' => (bool) $cover?->isLocked(), 'open' => $cover === null, 'unlocked_projects' => $open];
         }
         $out['days'] = $days;
         $out['week_total_hours'] = round((float) $entries->sum('hours'), 2);
@@ -85,14 +99,24 @@ class SheetController extends Controller
         // cuando la compañía permite enviar por partes y la semana todavía no termina: enviar la semana completa bloquearía días que aún no llegan.
         $today = CarbonImmutable::now($user->company->timezone)->toDateString();
         $running = (bool) $user->company->rules()->get('partial_submission') && $sheet->week_ending->toDateString() > $today;
-        if (($sheet->status === Timesheet::DRAFT || ($sheet->status === Timesheet::RETURNED && $sheet->period_start === null)) && ($running || $this->sheets->weekSheets($user, $sheet->week_ending->toDateString())->count() > 1)) {
+        if ($sheet->project_id === null && ($sheet->status === Timesheet::DRAFT || ($sheet->status === Timesheet::RETURNED && $sheet->period_start === null)) && ($running || $this->sheets->weekSheets($user, $sheet->week_ending->toDateString())->count() > 1)) {
             $sent = $this->sheets->submitDays($user, min($today, $sheet->week_ending->toDateString()), $note, 'app', false);
             $this->signSubmitted($sig, $request, $user, $sent);
             return response()->json($this->weekPayload($user, $this->sheets->forWeek($user, $sheet->week_ending->toDateString())));
         }
         $sheet = $this->sheets->submit($sheet, $user, 'app', $note);
         $this->signSubmitted($sig, $request, $user, collect([$sheet]));
+        if ($sheet->project_id !== null) {
+            return response()->json($this->weekPayload($user, $this->working($user, $sheet->week_ending->toDateString())));
+        }
         return response()->json($this->payload($sheet, true));
+    }
+
+    /** El proyecto de una hoja separada por devolución (null en una hoja normal). */
+    private function scopeOf(Timesheet $s): ?array
+    {
+        $p = $s->project_id ? $s->projectScope : null;
+        return $p ? ['id' => $p->id, 'code' => $p->code, 'name' => $p->name] : null;
     }
 
     /** Envía los días abiertos de la semana hasta ese día (días corridos); cada bloque seguido es una hoja. */
@@ -158,11 +182,14 @@ class SheetController extends Controller
     public function return(Request $request, Timesheet $sheet)
     {
         abort_unless($sheet->company_id === $request->user()->company_id, 404);
-        $v = $request->validate(['comment' => 'required|string|max:1000', 'version' => 'nullable|integer']);
+        $v = $request->validate(['comment' => 'required|string|max:1000', 'version' => 'nullable|integer', 'project_id' => 'nullable|integer']);
         $sig = app(SignatureService::class);
         $sig->verifyPassword($request, $request->user());
-        $sheet = $this->sheets->return($sheet, null, $request->user(), 'app', $v['comment'], $v['version'] ?? null);
-        $sig->record($request, $request->user(), 'sheet.return', $sheet, ['version' => (int) $sheet->version, 'comment' => $v['comment']]);
+        // Con project_id se devuelve solo ese proyecto; el resto de la hoja sigue su curso.
+        $sheet = empty($v['project_id'])
+            ? $this->sheets->return($sheet, null, $request->user(), 'app', $v['comment'], $v['version'] ?? null)
+            : $this->sheets->returnProject($sheet, (int) $v['project_id'], null, $request->user(), 'app', $v['comment'], $v['version'] ?? null);
+        $sig->record($request, $request->user(), 'sheet.return', $sheet, ['version' => (int) $sheet->version, 'comment' => $v['comment']] + ($sheet->project_id ? ['project_id' => (int) $sheet->project_id] : []));
         return response()->json($this->payload($sheet));
     }
 
@@ -255,6 +282,7 @@ class SheetController extends Controller
             'week_ending' => $s->week_ending->toDateString(),
             'part' => $s->part,
             'is_part' => $s->period_start !== null,
+            'project_scope' => $this->scopeOf($s),
             'period_starting' => $s->periodStarting(),
             'period_ending' => $s->periodEnding(),
             'submission_note' => $s->submission_note,

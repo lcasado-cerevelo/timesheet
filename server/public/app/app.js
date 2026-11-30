@@ -1126,7 +1126,8 @@ const actions = {
   async return(el) {
     const c = (document.getElementById('ap-comment')?.value || '').trim();
     if (!c) throw new Error('Write a comment saying what needs to be corrected.');
-    await api(`/sheets/${el.dataset.id}/return`, { method: 'POST', body: { comment: c, version: Number(el.dataset.v), signature: sigPage() } }); flash('Timesheet returned for correction.'); render();
+    const scope = Number(document.getElementById('ap-scope')?.value || 0);
+    await api(`/sheets/${el.dataset.id}/return`, { method: 'POST', body: { comment: c, version: Number(el.dataset.v), signature: sigPage(), ...(scope ? { project_id: scope } : {}) } }); flash(scope ? 'Project returned for correction. The rest of the timesheet keeps going.' : 'Timesheet returned for correction.'); render();
   },
   pdf: el => download(`/contractor-invoices/${el.dataset.id}/pdf`, {}, 'invoice.pdf'),
   async 'push-bill'(el) { const r = await api(`/contractor-invoices/${el.dataset.id}/push-accountisi`, { method: 'POST' }); flash(r.accountisi_status === 'draft' ? 'Created in Accountisi as a draft.' : 'Status in Accountisi: ' + r.accountisi_status, r.accountisi_status === 'draft' ? 'ok' : 'warn'); render(); },
@@ -1158,10 +1159,11 @@ async function aprDecide(el, kind, base = '/approver/sheets/') {
   const id = Number(el.dataset.id); saveDraft(id);
   const { comment, code } = S.cache.apDraft;
   if (kind === 'return' && !comment.trim()) throw new Error('Write a comment saying what needs to be corrected.');
-  const body = { version: Number(el.dataset.v), signature: sigPage(), ...(comment.trim() ? { comment: comment.trim() } : {}), ...(code.trim() ? { code: code.trim() } : {}) };
+  const scope = kind === 'return' ? Number(document.getElementById('ap-scope')?.value || 0) : 0;
+  const body = { version: Number(el.dataset.v), signature: sigPage(), ...(comment.trim() ? { comment: comment.trim() } : {}), ...(code.trim() ? { code: code.trim() } : {}), ...(scope ? { project_id: scope } : {}) };
   try { await api(`${base}${id}/${kind}`, { method: 'POST', body }); }
   catch (e) { if (e.needs_code || e.errors?.code) { (S.cache.apCode ??= {})[id] = true; } throw e; }
-  S.cache.apDraft = null; flash(kind === 'approve' ? 'Timesheet approved.' : 'Timesheet returned for correction.'); render();
+  S.cache.apDraft = null; flash(kind === 'approve' ? 'Timesheet approved.' : scope ? 'Project returned for correction. The rest of the timesheet keeps going.' : 'Timesheet returned for correction.'); render();
 }
 const forms = {
   async login(f) {
@@ -1350,7 +1352,10 @@ async function reviewScreen() {
     const needs = ap && open && (d?.needs_code || sel.needs_code || (S.cache.apCode || {})[sel.id]);
     const ret = sel.status === 'returned' && (d?.return_comment || sel.return_comment) ? `<div class="msg err"><b>Returned for correction:</b> ${esc(d?.return_comment || sel.return_comment)}${(d?.return_by || sel.return_by) ? ` <span class="muted">${T('Returned by')} ${esc(d?.return_by?.name || d?.return_by || sel.return_by?.name || sel.return_by)}</span>` : ''}</div>` : '';
     const A = ap ? ['apr-approve', 'apr-return'] : inn ? ['int-approve', 'int-return'] : ['approve', 'return'];
-    const acts = open ? `<div style="display:flex;flex-direction:column;gap:10px"><label class="lbl">Comment (required when returning)<textarea id="ap-comment" placeholder="Example: Thursday should be OT, please fix and resubmit.">${esc(dr.comment)}</textarea></label>
+    // With hours in more than one project, the approver chooses what goes back: the whole timesheet or one project (the rest keeps going).
+    const projs = [...new Map((d?.entries || []).filter(e => e.project).map(e => [e.project_id, e.project])).entries()];
+    const scopeSel = projs.length > 1 ? `<label class="lbl" style="max-width:420px">${T('What to return')}<select id="ap-scope"><option value="">${T('The whole timesheet')}</option>${projs.map(([id, p]) => `<option value="${id}">${T('Only the project')} ${esc(p.code)} · ${esc(p.name)}</option>`).join('')}</select></label>` : '';
+    const acts = open ? `<div style="display:flex;flex-direction:column;gap:10px"><label class="lbl">Comment (required when returning)<textarea id="ap-comment" placeholder="Example: Thursday should be OT, please fix and resubmit.">${esc(dr.comment)}</textarea></label>${scopeSel}
       ${needs ? `<div class="msg warn">This decision needs a 6-digit code. We send it to your email.</div><div class="row" style="align-items:end"><button class="btn ghost" type="button" data-act="apr-code" data-id="${sel.id}">Send me a code</button>
         <label class="lbl" style="max-width:200px">6-digit code<input id="ap-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" value="${esc(dr.code)}" style="letter-spacing:.2em"></label></div>` : ''}
       ${sigField()}
@@ -1363,7 +1368,7 @@ async function reviewScreen() {
         <div class="decided"><button class="btn danger" data-act="sheet-reopen" data-id="${sel.id}">${T('Reopen (return to the person)')}</button></div></div>`
       : (sel.decided_at ? `<p class="muted" style="margin:0">Decided on ${esc(String(sel.decided_at).slice(0, 10))}.</p>` : '');
     const cell = (v, extra = '', html = '') => `<div class="mono" style="text-align:center;${extra}">${v ? (html || h1(v)) : ''}</div>`;
-    return `<div class="${solo ? 'card r' : 'rvweek'}"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center"><div>${solo ? `<h2 style="font-size:19px">${esc(nameOf(sel))}</h2>` : ''}<p style="margin:0">${solo ? typeName(sel) + ' · ' : ''}<b>${T('week ending')} ${nice(sel.week_ending)}</b>${sel.is_part ? ' · ' + T('Part') + ' ' + sel.part + ' (' + nice(sel.period_starting) + (sel.period_starting === sel.period_ending ? '' : ' – ' + nice(sel.period_ending)) + ')' : ''}</p></div>${pill(stOf(sel), stColor[sel.status] || 'gray')}</div>${rvApprovals(d && (d.internal || d.external) ? d : sel, sel, sigLines(d?.signatures) + histLines(d?.history)) || waitTxt(sel)}
+    return `<div class="${solo ? 'card r' : 'rvweek'}"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center"><div>${solo ? `<h2 style="font-size:19px">${esc(nameOf(sel))}</h2>` : ''}<p style="margin:0">${solo ? typeName(sel) + ' · ' : ''}<b>${T('week ending')} ${nice(sel.week_ending)}</b>${sel.project_scope ? ' · ' + T('Only the project') + ' ' + esc(sel.project_scope.code) : ''}${sel.is_part ? ' · ' + T('Part') + ' ' + sel.part + ' (' + nice(sel.period_starting) + (sel.period_starting === sel.period_ending ? '' : ' – ' + nice(sel.period_ending)) + ')' : ''}</p></div>${pill(stOf(sel), stColor[sel.status] || 'gray')}</div>${rvApprovals(d && (d.internal || d.external) ? d : sel, sel, sigLines(d?.signatures) + histLines(d?.history)) || waitTxt(sel)}
       ${(d?.warnings || sel.warnings || []).map(w => `<div class="msg warn">${esc(w.message)}</div>`).join('')}${ret}
       <div class="scrollx"><div style="min-width:440px"><div class="hd cols-det"><div class="th">Line</div>${days.map(x => `<div class="th c">${dow(parse(x).getDay())}</div>`).join('')}<div class="th r">Total</div></div>
       ${[...lines.values()].map(r => `<div class="rw cols-det"><div style="font-size:14px">${esc([r.p?.code, r.p?.name, r.s?.name, r.t?.name].filter(Boolean).join(' · '))}</div>${days.map(x => cell(r.by[x], '', aprHours(r, x))).join('')}<div class="mono" style="text-align:right;font-weight:500">${h1(Object.values(r.by).reduce((a, v) => a + v, 0))}</div></div>`).join('')}
@@ -2084,7 +2089,7 @@ async function weekView() {
   const R = S.me.rules || {}; const inc = Number(R.increment) || 0.25; const maxDay = Number(R.max_day_hours) || 24;
   const emp = (sheet.worker?.worker_type || S.me.worker_type) === 'employee';
   const locked = !!sheet.locked; const st = WK();
-  const PART = !!sheet.partial_submission; const dInfo = Object.fromEntries((sheet.days || []).map(x => [x.date, x])); const dayLocked = d => !!dInfo[d]?.locked;
+  const PART = !!sheet.partial_submission; const dInfo = Object.fromEntries((sheet.days || []).map(x => [x.date, x])); const dayLocked = (d, pid) => !!dInfo[d]?.locked && !(dInfo[d].unlocked_projects || []).includes(Number(pid));   // a project returned on its own stays editable
   S.cache.wkRunning = recent.entries.find(e => e.running) || ents.entries.find(e => e.running) || null;
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   const list = ents.entries.filter(e => !e.running);
@@ -2150,7 +2155,7 @@ async function weekView() {
     const cells = days.map((d, di) => {
       const es = ln.ents.filter(e => e.work_date === d); const sum = es.reduce((a, e) => a + Number(e.hours), 0); const key = ln.lid + '|' + d;
       const aria = `${dow(parse(d).getDay())} hours, line ${li + 1}`;
-      const dl = locked || dayLocked(d);
+      const dl = locked || dayLocked(d, ln.project_id);
       const hasNote = Object.prototype.hasOwnProperty.call(st.pnote, key) ? !!st.pnote[key] : es.some(e => e.note);
       const pendH = Object.prototype.hasOwnProperty.call(st.pend, key) ? parseFloat(st.pend[key]) || 0 : 0;
       const noteBtn = (es.length || pendH > 0 || !dl) ? `<button type="button" class="nbtn ${hasNote ? 'on' : ''} ${es.length || pendH > 0 ? '' : 'off'}" data-act="${es.length > 1 ? 'cell-pop' : 'cell-note'}" data-lid="${esc(ln.lid)}" data-d="${d}" title="${hasNote ? 'Note' : 'Add a note'}" aria-label="${hasNote ? 'Note' : 'Add a note'}">${wkNote}</button>` : '';
@@ -2219,7 +2224,8 @@ async function weekView() {
     const es = (sheet.entries || []).filter(e => e.timesheet_id === x.id); const g = new Map();
     for (const e of es) { const k = [e.project_id, e.service_id ?? '', e.task_id ?? ''].join('|'); if (!g.has(k)) g.set(k, { e, h: 0, days: [] }); const r = g.get(k); r.h += Number(e.hours); if (!r.days.includes(e.work_date)) r.days.push(e.work_date); }
     const items = [...g.values()].map(r => `<li><b>${esc(r.e.project ? r.e.project.code + ' · ' + r.e.project.name : '')}</b>${r.e.service ? ' · ' + esc(r.e.service.name) : ''}${r.e.task ? ' · ' + esc(r.e.task.name) : ''} <span class="mono">${h1(r.h)} h</span> <span class="muted">(${r.days.map(d => esc(dayLabel(d))).join(', ')})</span></li>`).join('');
-    const part = x.is_part ? ` · ${T('Part')} ${x.part} (${nice(x.period_starting)}${x.period_starting === x.period_ending ? '' : ' – ' + nice(x.period_ending)})` : '';
+    const part = (x.is_part ? ` · ${T('Part')} ${x.part} (${nice(x.period_starting)}${x.period_starting === x.period_ending ? '' : ' – ' + nice(x.period_ending)})` : '')
+      + (x.project_scope ? ` · ${T('Only the project')} ${esc(x.project_scope.code)} · ${esc(x.project_scope.name)} (${T('the rest of the week keeps going')})` : '');
     const by = x.return_by ? ` · ${T('Returned by')} ${esc(x.return_by)}${x.decided_at ? ' · ' + nice(String(x.decided_at).slice(0, 10)) : ''}` : '';
     return `<div class="msg err wkretmsg" role="alert"><div><b>Returned for correction:</b> ${esc(x.return_comment || '')}</div><div class="muted">${T('Week ending')} ${nice(sheet.week_ending)}${part}${by}</div>${items ? `<ul class="wkretl">${items}</ul>` : ''}</div>`;
   };
@@ -2336,8 +2342,8 @@ function wkPop(lid, d, anchor, editId) {
   const es = ln.ents.filter(e => e.work_date === d); const ed = editId ? es.find(e => e.id === editId) : null;
   const svc = (p?.services || []).find(s => s.id === Number(ln.service_id));
   const items = es.map(e => `<li><span class="mono">${e.start_time ? esc(e.start_time) + '–' + esc(e.end_time) + (e.break_minutes ? ' (' + T('break') + ' ' + wkBreakFmt(e.break_minutes) + ')' : '') : 'Full day'}</span><span class="mono">${h1(e.hours)} h</span><span class="n">${esc(e.note || '')}</span>
-    ${C.locked || (C.dayLocked && C.dayLocked(d)) ? '' : `<button type="button" class="btn ghost sm" data-act="pop-edit" data-id="${e.id}">Edit</button><button type="button" class="icon" data-act="pop-del" data-id="${e.id}" aria-label="Delete this entry">${wkClose}</button>`}</li>`).join('');
-  const dl = C.locked || (C.dayLocked && C.dayLocked(d));
+    ${C.locked || (C.dayLocked && C.dayLocked(d, ln.project_id)) ? '' : `<button type="button" class="btn ghost sm" data-act="pop-edit" data-id="${e.id}">Edit</button><button type="button" class="icon" data-act="pop-del" data-id="${e.id}" aria-label="Delete this entry">${wkClose}</button>`}</li>`).join('');
+  const dl = C.locked || (C.dayLocked && C.dayLocked(d, ln.project_id));
   const form = dl ? '' : `<form data-form="wk-pop"><input type="hidden" name="lid" value="${esc(lid)}"><input type="hidden" name="d" value="${d}"><input type="hidden" name="id" value="${ed ? ed.id : ''}">
     <div class="g2">${mode === 'from_to'
       ? `<div><label>From</label><input name="start_time" type="time" step="${(wkStepMin() || 1) * 60}" data-tm required value="${esc(ed?.start_time || '')}"></div><div><label>To</label><input name="end_time" type="time" step="${(wkStepMin() || 1) * 60}" data-tm required value="${esc(ed?.end_time || '')}"></div>`
@@ -2424,7 +2430,7 @@ Object.assign(actions, {
     const st = WK(); const ln = (S.cache.wkLines || []).find(l => l.lid === el.dataset.lid); if (!ln) return; const d = el.dataset.d; const key = ln.lid + '|' + d;
     const es = ln.ents.filter(e => e.work_date === d); const p = (S.cache.projects || []).find(x => x.id === Number(ln.project_id));
     const cur = Object.prototype.hasOwnProperty.call(st.pnote, key) ? st.pnote[key] : (es[0]?.note || ''); const fromSub = !Object.prototype.hasOwnProperty.call(st.pnote, key) && es[0]?.note_from_submission;
-    const ro = S.cache.wkCtx.locked || S.cache.wkCtx.dayLocked(d);
+    const ro = S.cache.wkCtx.locked || S.cache.wkCtx.dayLocked(d, ln.project_id);
     modalOpen({ title: 'Note', sub: `${dayLabel(d)} · ${wkPL(p)}`, size: 'sm', save: ro ? 'Close' : 'Save note',
       body: `<div><label>Note</label><textarea name="note" rows="5" maxlength="1000" ${ro ? 'readonly' : ''}>${esc(cur)}</textarea>${fromSub ? `<small class="help">${T('Copied from the submission note. Edit it to make it this line\'s own.')}</small>` : ''}</div>`,
       async onSubmit(m) {

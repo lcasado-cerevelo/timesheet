@@ -103,12 +103,15 @@ class ApproverSheetController extends Controller
     {
         $approver = $this->approver($request);
         $this->own($sheet, $approver);
-        $v = $request->validate(['version' => 'required|integer', 'comment' => 'required|string|max:1000', 'code' => 'nullable|string|max:12']);
+        $v = $request->validate(['version' => 'required|integer', 'comment' => 'required|string|max:1000', 'code' => 'nullable|string|max:12', 'project_id' => 'nullable|integer']);
         $sig = app(SignatureService::class);
         $sig->verifyPassword($request, $request->user());
         $this->checkCode($sheet, $approver, $v['code'] ?? null);
-        $sheet = $this->sheets->return($sheet, $approver, null, 'app', $v['comment'], $v['version']);
-        $sig->record($request, $request->user(), 'sheet.return', $sheet, ['version' => (int) $v['version'], 'comment' => $v['comment'], 'stage' => 'external']);
+        // Con project_id se devuelve solo ese proyecto (uno que le toque a este aprobador); el resto de la hoja sigue su curso.
+        $sheet = empty($v['project_id'])
+            ? $this->sheets->return($sheet, $approver, null, 'app', $v['comment'], $v['version'])
+            : $this->sheets->returnProject($sheet, (int) $v['project_id'], $approver, null, 'app', $v['comment'], $v['version']);
+        $sig->record($request, $request->user(), 'sheet.return', $sheet, ['version' => (int) $v['version'], 'comment' => $v['comment'], 'stage' => 'external'] + ($sheet->project_id ? ['project_id' => (int) $sheet->project_id] : []));
         return response()->json($this->present($sheet, $approver, false));
     }
 

@@ -63,11 +63,18 @@ class InternalSheetController extends Controller
     {
         $user = $request->user();
         $this->authorizeSheet($sheet, $user);
-        $v = $request->validate(['version' => 'required|integer', 'comment' => 'required|string|max:1000']);
+        $v = $request->validate(['version' => 'required|integer', 'comment' => 'required|string|max:1000', 'project_id' => 'nullable|integer']);
         $sig = app(SignatureService::class);
         $sig->verifyPassword($request, $user);
-        $sheet = $this->sheets->internalReturn($sheet, $user, $v['comment'], $v['version']);
-        $sig->record($request, $user, 'sheet.return', $sheet, ['version' => (int) $v['version'], 'comment' => $v['comment'], 'stage' => 'internal']);
+        if (! empty($v['project_id'])) {
+            // Solo un proyecto donde esta persona supervisa algún servicio de la hoja.
+            $ids = $this->internal->supervisedServiceIds($user);
+            abort_unless($sheet->entries()->where('project_id', (int) $v['project_id'])->whereIn('service_id', $ids ?: [0])->exists(), 404);
+            $sheet = $this->sheets->returnProject($sheet, (int) $v['project_id'], null, $user, 'internal', $v['comment'], $v['version']);
+        } else {
+            $sheet = $this->sheets->internalReturn($sheet, $user, $v['comment'], $v['version']);
+        }
+        $sig->record($request, $user, 'sheet.return', $sheet, ['version' => (int) $v['version'], 'comment' => $v['comment'], 'stage' => 'internal'] + ($sheet->project_id ? ['project_id' => (int) $sheet->project_id] : []));
         return response()->json($this->present($sheet, $user, false));
     }
 

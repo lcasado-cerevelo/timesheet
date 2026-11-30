@@ -99,6 +99,12 @@ class Timesheet extends Model
         return $this->hasMany(TimeEntry::class)->orderBy('work_date')->orderBy('start_time')->orderBy('id');
     }
 
+    /** El proyecto de una hoja separada por devolución (null en una hoja normal, que lleva todos los proyectos). */
+    public function projectScope(): BelongsTo
+    {
+        return $this->belongsTo(Project::class, 'project_id');
+    }
+
     public function internalApprovals(): HasMany
     {
         return $this->hasMany(TimesheetInternalApproval::class, 'timesheet_id')->orderBy('id');
@@ -136,10 +142,11 @@ class Timesheet extends Model
     public function weekLabel(): string
     {
         $end = $this->week_ending->toDateString();
+        $project = $this->project_id ? ' · '.($this->projectScope?->code ?? '') : '';
         if (! $this->period_start || ! $this->period_end) {
-            return $end;
+            return $end.$project;
         }
-        return $end.' ('.__('parte :n: del :from al :to', ['n' => $this->part, 'from' => $this->periodStarting(), 'to' => $this->periodEnding()]).')';
+        return $end.' ('.__('parte :n: del :from al :to', ['n' => $this->part, 'from' => $this->periodStarting(), 'to' => $this->periodEnding()]).')'.$project;
     }
 
     /** Enviada (a la espera de decisión) o aprobada = bloqueada: ya no se cambia nada hasta que se devuelva (o el dueño la reabra). */
