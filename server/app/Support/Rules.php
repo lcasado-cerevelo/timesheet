@@ -12,6 +12,7 @@ class Rules
     public const DEFAULTS = [
         'week_starts_on' => 0,          // día en que empieza la semana (0 = domingo, 1 = lunes)
         'weeks_back' => 8,              // semanas hacia atrás que se pueden llenar
+        'claim_weeks' => null,          // semanas hacia atrás que la web reclama si no tienen hoja (null = las mismas de weeks_back)
         'deadline_dow' => 1,            // día límite tras terminar la semana (1 = lunes)
         'deadline_time' => '12:00',
         'flag_late' => true,

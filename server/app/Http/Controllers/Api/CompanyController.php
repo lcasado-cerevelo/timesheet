@@ -32,6 +32,7 @@ class CompanyController extends Controller
             'invoice_prefix' => 'sometimes|string|max:20',
             'rules' => 'sometimes|array',
             'rules.weeks_back' => 'integer|between:0,52',
+            'rules.claim_weeks' => 'nullable|integer|between:0,52',
             'rules.deadline_dow' => 'integer|between:0,6',
             'rules.deadline_time' => 'date_format:H:i',
             'rules.flag_late' => 'boolean',

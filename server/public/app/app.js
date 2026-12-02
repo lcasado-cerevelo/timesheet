@@ -2128,7 +2128,8 @@ async function weekView() {
   // C. past weeks with no timesheet (or no hours), oldest first
   const byEnd = weekAgg(mine); const back = Number(R.weeks_back ?? 8); const miss = [];
   const first = S.me.member_since ? weekEnd(S.me.member_since) : null;   // weeks before the account existed are never reclaimed
-  for (let i = back; i >= 1; i--) { const w = addDays(cur, -7 * i); if (first && w < first) continue; const s = byEnd[w]; if (!s || !Number(s.total_hours)) miss.push(w); }
+  const claim = R.claim_weeks == null ? back : Number(R.claim_weeks);   // cuántas semanas atrás reclama la cinta (la demo solo pide las últimas 2)
+  for (let i = Math.min(back, claim); i >= 1; i--) { const w = addDays(cur, -7 * i); if (first && w < first) continue; const s = byEnd[w]; if (!s || !Number(s.total_hours)) miss.push(w); }
   const alert = miss.length ? `<div class="wkalert" role="status"><div class="t">${miss.length === 1 ? 'You have 1 past week with no timesheet. Start with the oldest:' : `You have ${miss.length} past weeks with no timesheet. Start with the oldest:`}</div>
     <div class="b">${miss.map(w => `<button class="btn ghost" data-act="wk-go" data-end="${w}">Fill in week ending ${nice(w)}</button>`).join('')}</div></div>` : '';
 

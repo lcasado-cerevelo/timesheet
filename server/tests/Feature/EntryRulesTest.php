@@ -13,6 +13,22 @@ class EntryRulesTest extends TestCase
 {
     use RefreshDatabase, BuildsWorld;
 
+    public function test_claim_weeks_limits_what_the_web_asks_for_but_not_what_can_be_filled(): void
+    {
+        $this->world();
+        Sanctum::actingAs($this->owner);
+        $this->getJson('/api/company')->assertOk()->assertJsonPath('rules.claim_weeks', null)->assertJsonPath('rules.weeks_back', 8);
+        $this->putJson('/api/company', ['rules' => ['claim_weeks' => 2]])->assertOk()->assertJsonPath('rules.claim_weeks', 2)->assertJsonPath('rules.weeks_back', 8);
+        $this->putJson('/api/company', ['rules' => ['claim_weeks' => 99]])->assertStatus(422);
+        $this->getJson('/api/company')->assertJsonPath('rules.claim_weeks', 2);
+        $this->putJson('/api/company', ['rules' => ['claim_weeks' => null]])->assertOk()->assertJsonPath('rules.claim_weeks', null);
+
+        // Pedir menos semanas no cierra las viejas: una persona sigue pudiendo llenar una de hace cinco semanas.
+        $this->putJson('/api/company', ['rules' => ['claim_weeks' => 2]])->assertOk();
+        Sanctum::actingAs($this->worker);
+        $this->postJson('/api/entries', $this->entry(['work_date' => '2026-09-16']))->assertCreated();
+    }
+
     public function test_from_to_user_must_give_times_and_hours_are_computed(): void
     {
         $this->world();

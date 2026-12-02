@@ -212,7 +212,7 @@ class DemoSeeder
         $this->company = Company::create([
             'slug' => Demo::COMPANY_SLUG, 'name' => 'Cerevelo', 'timezone' => $this->tz, 'locale' => 'es', 'invoice_prefix' => 'DEM',
             'domain' => in_array($host, ['localhost', '127.0.0.1'], true) ? null : strtolower($host),
-            'rules' => ['week_starts_on' => 0, 'partial_submission' => true, 'flag_late' => true, 'weeks_back' => self::WEEKS, 'deadline_dow' => 1,
+            'rules' => ['week_starts_on' => 0, 'partial_submission' => true, 'flag_late' => true, 'weeks_back' => self::WEEKS, 'claim_weeks' => 2, 'deadline_dow' => 1,
                 'deadline_time' => '12:00', 'increment' => 0.25, 'remember_days' => 0],
         ]);
     }

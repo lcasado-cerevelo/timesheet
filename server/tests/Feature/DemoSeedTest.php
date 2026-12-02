@@ -39,6 +39,7 @@ class DemoSeedTest extends TestCase
         $co = Company::where('slug', Demo::COMPANY_SLUG)->firstOrFail();
         $this->assertSame('es', $co->locale);
         $this->assertSame(0, $co->rules()->weekStart());
+        $this->assertSame(2, $co->rules()->get('claim_weeks'), 'la demo solo reclama las últimas 2 semanas sin hoja');
         $c = $this->counts();
 
         // Las mismas personas que muestra el video: dueña, oficina, empleados, aprobadores internos, cuatro consultores y los aprobadores del cliente.
