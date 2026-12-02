@@ -31,7 +31,7 @@ class DemoSeedTest extends TestCase
         return $seeder->counts();
     }
 
-    public function test_the_seed_has_only_the_three_people_and_the_amsi_pits_project(): void
+    public function test_the_seed_has_the_people_of_the_video_and_every_state(): void
     {
         config(['app.demo' => true]);
         $this->assertSame(0, Artisan::call('tiempo:demo', ['--fresh' => true]), Artisan::output());
@@ -41,40 +41,40 @@ class DemoSeedTest extends TestCase
         $this->assertSame(0, $co->rules()->weekStart());
         $c = $this->counts();
 
-        // Solo tres personas: el dueño, el consultor y la aprobadora (gerente de proyecto del cliente).
-        $this->assertSame(6, $c['users']);
+        // Las mismas personas que muestra el video: dueña, oficina, empleados, aprobadores internos, cuatro consultores y los aprobadores del cliente.
+        $this->assertSame(14, $c['users']);
         $this->assertSame(4, $c['approvers']);
         $this->assertSame(1, User::where('company_id', $co->id)->where('role', 'owner')->count());
-        $this->assertSame(4, User::where('company_id', $co->id)->where('role', 'approver')->count());
-        $this->assertSame(1, User::where('company_id', $co->id)->where('worker_type', 'consultant')->where('role', 'member')->count());
-        $this->assertSame(4, Approver::where('company_id', $co->id)->where('project_manager', true)->count());
-        $this->assertSame(['Jarvis Rodriguez', 'Jose Pereira', 'Ketsy Figueroa', 'Luis Casado', 'Maribel Solivan', 'Vivian Colon'], User::where('company_id', $co->id)->orderBy('name')->pluck('name')->all());
+        $this->assertSame(1, User::where('company_id', $co->id)->where('role', 'office')->count());
+        $this->assertSame(3, User::where('company_id', $co->id)->where('role', 'approver')->count());
+        $this->assertSame(4, User::where('company_id', $co->id)->where('worker_type', 'consultant')->where('role', 'member')->count());
+        $this->assertSame(1, Approver::where('company_id', $co->id)->where('project_manager', true)->count());
+        $this->assertSame('Marisol Vega', User::where('company_id', $co->id)->where('role', 'owner')->value('name'));
+        $this->assertSame(array_column(Demo::LOGIN_ACCOUNTS, 1), array_values(array_intersect(array_column(Demo::LOGIN_ACCOUNTS, 1), User::where('company_id', $co->id)->pluck('email')->all())), 'todas las cuentas de ejemplo existen');
 
-        // Un proyecto con cinco servicios de doble aprobación y cuatro tareas.
-        $this->assertSame(1, $c['projects']);
-        $this->assertSame(5, $c['services']);
-        $this->assertSame(5, \App\Models\Service::where('company_id', $co->id)->where('approval_mode', 'both')->where('bill_rate', 125)->count());
-        $this->assertSame(4, $c['tasks']);
+        // Tres clientes, seis proyectos con doce servicios, tareas y comisiones.
+        $this->assertSame(3, $c['customers']);
+        $this->assertSame(6, $c['projects']);
+        $this->assertSame(12, $c['services']);
+        $this->assertSame(11, $c['tasks']);
+        $this->assertSame(5, $c['commissions']);
 
-        // El mes anterior, aprobado por completo y con las dos aprobaciones; la semana pasada, enviada sin aprobar; esta semana, nada.
+        // Hojas en todos los estados para mostrar cada pantalla: aprobadas (con las dos aprobaciones), enviadas al cliente, devueltas, borrador y alguna tardía.
         $sheets = Timesheet::where('company_id', $co->id);
-        $this->assertGreaterThan(0, (clone $sheets)->where('status', 'approved')->count());
-        // Todo lo anterior a la semana pasada está aprobado, sea cual sea el día en que se siembre (el número de semanas cambia con la fecha).
-        $lastWeek = \Carbon\CarbonImmutable::now($co->timezone)->startOfDay()->startOfWeek(\Carbon\Carbon::SUNDAY)->subWeek()->toDateString();
-        $this->assertSame(0, (clone $sheets)->where('week_ending', '<', $lastWeek)->where('status', '!=', 'approved')->count());
-        $this->assertSame(0, (clone $sheets)->whereNotIn('status', ['approved', 'submitted'])->count());
+        foreach (['approved', 'submitted', 'returned', 'draft'] as $status) {
+            $this->assertGreaterThan(0, (clone $sheets)->where('status', $status)->count(), "hay hojas en estado $status");
+        }
         $this->assertGreaterThan(0, (clone $sheets)->where('status', 'submitted')->where('stage', 'external')->count(), 'enviada, pendiente del cliente');
         $this->assertGreaterThan(0, (clone $sheets)->where('late', true)->count(), 'tardía');
-        $thisWeek = now('America/Puerto_Rico')->startOfWeek(\Carbon\Carbon::SUNDAY)->toDateString();
-        $this->assertSame(0, TimeEntry::where('company_id', $co->id)->where('work_date', '>=', $thisWeek)->count(), 'esta semana no lleva nada');
         $approved = (clone $sheets)->where('status', 'approved')->first();
         $this->assertGreaterThanOrEqual(2, Signature::where('subject_type', 'timesheet')->where('subject_id', $approved->id)->where('action', 'sheet.approve')->count(), 'doble aprobación');
         $this->assertTrue(TimeEntry::where('company_id', $co->id)->whereNotNull('task_id')->exists());
         $this->assertTrue(ContractorInvoice::where('company_id', $co->id)->where('status', 'paid')->exists(), 'factura pagada');
         $this->assertTrue(ContractorInvoice::where('company_id', $co->id)->where('status', '!=', 'paid')->exists(), 'factura generada');
 
-        // Las tres cuentas entran con la misma contraseña, sin códigos, y la entrada no trae botones de acceso rápido.
+        // Todas las cuentas entran con la misma contraseña, sin códigos, y la entrada no trae botones de acceso rápido.
         foreach (Demo::LOGIN_ACCOUNTS as [, $email]) {
+            \Illuminate\Support\Facades\Cache::flush();   // 14 entradas seguidas desde la misma IP chocarían con el límite de intentos
             $this->postJson('/api/login/web', ['email' => $email, 'password' => Demo::password()])->assertOk()->assertJsonStructure(['token']);
         }
         $this->assertSame([], $this->getJson('/api/public-config')->json('demo_accounts'));
@@ -84,15 +84,15 @@ class DemoSeedTest extends TestCase
     {
         config(['app.demo' => true]);
         Artisan::call('tiempo:demo', ['--fresh' => true]);
-        $manager = User::where('email', 'kfigueroa@amsipr.com')->firstOrFail();
+        $manager = User::where('email', 'elena.robles@demo.cerevelo.com')->firstOrFail();
         Sanctum::actingAs($manager);
         $list = $this->getJson('/api/approver/progress')->assertOk()->json();
-        $this->assertCount(1, $list);
+        $this->assertNotEmpty($list);
         $d = $this->getJson('/api/approver/progress/'.$list[0]['id'])->assertOk()->json();
         $this->assertGreaterThan(0, $d['hours']);
         $this->get('/api/approver/progress/'.$list[0]['id'].'/export?format=pdf')->assertOk();
 
-        Sanctum::actingAs(User::where('email', 'lcasado@cerevelo.com')->firstOrFail());
+        Sanctum::actingAs(User::where('email', 'dueno@demo.cerevelo.com')->firstOrFail());
         $range = 'from='.now()->subWeeks(9)->toDateString().'&to='.now()->toDateString();
         foreach (['csv', 'xlsx', 'pdf'] as $f) {
             $r = $this->get('/api/tables/sheets/export?format='.$f.'&'.$range)->assertOk();

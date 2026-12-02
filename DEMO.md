@@ -51,21 +51,27 @@ Con `DEMO_MODE=false` (lo normal) todo funciona exactamente como siempre.
    ```
    Header set X-Robots-Tag "noindex, nofollow"
    ```
-9. **Entra** a `https://timesheet-demo.cerevelo.com/app/` y entra con uno de los tres correos y la contraseña de la demo.
+9. **Entra** a `https://timesheet-demo.cerevelo.com/app/` y entra con uno de los correos de la lista y la contraseña de la demo.
 
 ## Cuentas de ejemplo
-Son seis, y **todas entran con la misma contraseña**. No hay botones «Entrar como …»: cada persona escribe su correo y la contraseña que se le dé. La contraseña es la de `DEMO_PASSWORD` en el `.env` de la demo (si no se pone ninguna, la de ejemplo `Demo-Timesheet#2026`). Después de sembrar, `tiempo:demo` escribe en su salida los tres correos y la contraseña.
+Son catorce, las mismas personas que muestra el video de la demostración (carpeta `video/`), y **todas entran con la misma contraseña**. No hay botones «Entrar como …»: cada persona escribe su correo y la contraseña que se le dé. La contraseña es la de `DEMO_PASSWORD` en el `.env` de la demo (si no se pone ninguna, la de ejemplo `Demo-Timesheet#2026`). Después de sembrar, `tiempo:demo` escribe en su salida los correos y la contraseña. La lista está en `App\Support\Demo::LOGIN_ACCOUNTS`.
 
-| Persona | Cuenta |
+| Rol | Cuenta |
 |---|---|
-| Dueño (aprueba por dentro) | `lcasado@cerevelo.com` (Luis Casado) |
-| Consultor | `jrodriguez@cerevelo.com` (Jarvis Rodriguez, $15/h, retención 10 %) |
-| Aprobadores del cliente y gerentes de proyecto (basta que apruebe uno) | `kfigueroa@amsipr.com` (Ketsy Figueroa), `jpereira@amsipr.com` (Jose Pereira), `vcolon@amsipr.com` (Vivian Colon), `msolivan@amsipr.com` (Maribel Solivan): aprueban y ven «Avance» y «Reportes» |
+| Dueña | `dueno@demo.cerevelo.com` (Marisol Vega) |
+| Oficina | `oficina@demo.cerevelo.com` (Carlos Rivera) |
+| Empleados | `ana.torres@…` (Ana Torres), `jorge.medina@…` (Jorge Medina), `lucia.ortiz@…` (Lucía Ortiz), todos con `@demo.cerevelo.com` |
+| Aprobadores internos (empleados) | `patricia.colon@…` (Patricia Colón), `raul.acosta@…` (Raúl Acosta) |
+| Consultores | `ricardo.cruz@…` (Ricardo Cruz), `sofia.mendez@…` (Sofía Méndez), `hector.rosario@…` (Héctor Rosario), `valeria.nunez@…` (Valeria Núñez) |
+| Aprobadores del cliente | `elena.robles@…` (Elena Robles, también gerente de proyecto del cliente), `nelson.baez@…` (Nelson Báez), `gloria.pagan@…` (Gloria Pagán) |
+
+Yolanda Reyes también es aprobadora del cliente, pero sin cuenta: decide solo por el enlace del correo.
 
 ## Qué datos trae
-- Un cliente (AMSI) y un proyecto, **AMSI PITS Upgrade**, con cinco servicios (General, Testing, Design, Development, Implementation) a $125 por total de horas del día, con **aprobación interna (Luis) y del cliente (Ketsy)**, y cuatro tareas con presupuesto y fecha estimada.
-- Horas inventadas de Jarvis: **el mes anterior completo, todo aprobado con las dos aprobaciones**; **la semana pasada, enviada y sin aprobar**; **esta semana, nada**. Las fechas son relativas a hoy, así que cada vez que se siembra se mueven.
-- Facturas de Jarvis (una pagada y otra por pagar), y suficiente historial para Avance, Reportes y los exportes (CSV, Excel, PDF).
+- Tres clientes (Medisur, Caribe Logística y Grupo Borinquen) y seis proyectos con doce servicios, de todos los tipos de aprobación (ninguna, interna, externa y ambas) y de captura (total del día y detalle de entrada y salida).
+- Tareas con presupuesto y fecha estimada, y cinco comisiones (incluidas algunas ya liberadas).
+- Unas ocho semanas de horas inventadas, con hojas en **todos los estados**: aprobadas con las dos aprobaciones, enviadas y pendientes del cliente, devueltas, en borrador y alguna tardía. Las fechas son relativas a hoy, así que cada vez que se siembra se mueven.
+- Facturas de los consultores (unas pagadas y otras por pagar), y suficiente historial para Avance, Reportes y los exportes (CSV, Excel, PDF).
 
 Todo se siembra con los servicios reales de la aplicación (entradas, envío, aprobaciones, firmas, comisiones y facturas) mientras el reloj avanza semana a semana, así que las reglas, las firmas y los totales son los de verdad. Lo único que se escribe a mano es el estado «pagada» de las facturas (no hay pantalla que lo marque).
 
