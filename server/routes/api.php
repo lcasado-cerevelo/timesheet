@@ -90,6 +90,9 @@ Route::middleware(['auth:sanctum', 'approver.scope'])->group(function () {
     Route::put('/day-notes', [EntryController::class, 'dayNote']);
     Route::post('/sync', [EntryController::class, 'sync']);
 
+    Route::get('/week-declarations', [\App\Http\Controllers\Api\WeekDeclarationController::class, 'index']);
+    Route::post('/week-declarations', [\App\Http\Controllers\Api\WeekDeclarationController::class, 'store']);
+    Route::delete('/week-declarations/{weekEnding}', [\App\Http\Controllers\Api\WeekDeclarationController::class, 'destroy']);
     Route::get('/sheets', [SheetController::class, 'index']);
     Route::get('/sheets/week', [SheetController::class, 'week']);
     Route::post('/sheets/submit-days', [SheetController::class, 'submitDays']);

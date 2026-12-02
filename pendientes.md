@@ -206,3 +206,9 @@ Ajustes a la pantalla de Aprobaciones (Luis, 2026-11-12) — HECHO y probado (43
 - La persona corrige solo ese proyecto (lo demás del día sigue bloqueado: `days[].unlocked_projects`) y lo reenvía; **vuelve a pasar por la aprobación interna y luego la del cliente**, aunque lo haya devuelto el cliente.
 - Cada aprobador solo puede devolver proyectos donde le toca aprobar. Una hoja con un solo proyecto se devuelve entera.
 - No hecho: el móvil (bloquea por día: no deja corregir ahí un proyecto devuelto por separado) y los enlaces de aprobación del correo (siguen devolviendo la hoja completa).
+
+## Demo con los datos del video, 2 semanas y «No trabajé» (Luis, 2026-12-02) — HECHO y probado (448 pruebas + navegador)
+- **Datos de la demo = los del video:** dueña, oficina, empleados, aprobadores internos, 4 consultores y aprobadores del cliente (14 cuentas, ver `DEMO.md` y `App\Support\Demo::LOGIN_ACCOUNTS`); 3 clientes, 6 proyectos, 12 servicios, comisiones. Las cuentas de AMSI (Ketsy y los demás) ya no existen en la demo.
+- **Regla nueva `claim_weeks`:** cuántas semanas atrás reclama la cinta de «semanas pasadas sin hoja». Sin ponerla = las de `weeks_back` (como siempre). La demo la siembra en 2. No cierra semanas viejas (eso lo sigue haciendo `weeks_back`). No tiene fila en Ajustes: solo se pone por la siembra o la API.
+- **«No trabajé esta semana» (solo consultores):** tabla `week_declarations` (migración 2026_12_02). No es una hoja: no pasa por aprobación, facturas ni reportes. Solo semanas ya terminadas, dentro de `weeks_back` y sin horas. Meter horas en esa semana quita la marca; también se puede deshacer en «Todas las semanas». Los empleados no la tienen: registran vacaciones, enfermedad o feriado.
+- No hecho: que la oficina y el dueño vean quién marcó qué semana; el móvil (no lee `week-declarations`, así que un consultor sigue viendo esas semanas como sin hoja allí).

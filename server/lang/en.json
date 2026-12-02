@@ -466,5 +466,10 @@
     "No encontramos esa hoja o no te toca aprobarla.": "We could not find that timesheet, or it is not yours to approve.",
     "No se pudo aprobar esta hoja.": "This timesheet could not be approved.",
     "Esta hoja no tiene horas de ese proyecto.": "This timesheet has no hours for that project.",
-    "Ese proyecto no te toca aprobarlo.": "That project is not yours to approve."
+    "Ese proyecto no te toca aprobarlo.": "That project is not yours to approve.",
+    "Solo los consultores pueden marcar una semana sin trabajo. Los empleados registran vacaciones, enfermedad o feriado.": "Only consultants can mark a week as no work. Employees record vacation, sick leave or holiday.",
+    "Esa fecha no es el final de una semana.": "That date is not the end of a week.",
+    "Solo se puede marcar una semana que ya terminó.": "Only a week that has already ended can be marked.",
+    "Esa semana ya tiene horas: no se puede marcar sin trabajo.": "That week already has hours: it cannot be marked as no work.",
+    "Esa semana queda más atrás de lo que se permite llenar.": "That week is further back than is allowed to be filled in."
 }

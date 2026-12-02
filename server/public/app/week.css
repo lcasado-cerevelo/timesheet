@@ -16,6 +16,7 @@
 .wkpick select{text-transform:none;letter-spacing:0;font-size:15px;color:var(--text)}
 .wkalert{background:#FCEFD2;color:#5C3800;border:1px solid #EBCB87;border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 .wkalert .t{font-weight:600}.wkalert .b{display:flex;flex-wrap:wrap;gap:8px}
+.wkalert .wkpair{display:inline-flex;gap:0}.wkalert .wkpair .btn:first-child{border-top-right-radius:0;border-bottom-right-radius:0}.wkalert .wkpair .btn+.btn{border-left:0;border-top-left-radius:0;border-bottom-left-radius:0;font-weight:600}
 .wkfacts{display:flex;flex-wrap:wrap;gap:16px 40px}
 .lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
 .val{font-size:16px;font-weight:500}.val.mono{font-family:'IBM Plex Mono',ui-monospace,Consolas,monospace}

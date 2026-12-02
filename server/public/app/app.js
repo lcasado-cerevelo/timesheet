@@ -444,17 +444,20 @@ async function weeksView() {
   const cur = weekEnd(today());
   const back = Number(S.me.rules?.weeks_back ?? 8);
   const byEnd = weekAgg(mine);
+  const consultant = S.me.worker_type === 'consultant';
+  const decl = new Set(consultant ? await api('/week-declarations') : []);   // semanas que el consultor marcó «no trabajé»
   const first = S.me.member_since ? weekEnd(S.me.member_since) : null;
   const ends = new Set([...Array.from({ length: back + 1 }, (_, i) => addDays(cur, -7 * i)).filter(w => !first || w >= first), ...mine.map(s => s.week_ending)]);
   const rows = [...ends].sort().reverse().map(end => {
     const s = byEnd[end];
-    const st = s ? s.status : 'none';
-    const color = { draft: 'gray', submitted: 'blue', approved: 'green', returned: 'red', none: 'amber' }[st];
-    const label = st === 'none' ? 'Not submitted' : stageLabel(s);
-    const open = ['draft', 'returned'].includes(st) ? ['Continue', 'pri'] : st === 'none' ? ['Fill in', 'pri'] : ['View', 'ghost'];
+    const st = s ? s.status : decl.has(end) ? 'nowork' : 'none';
+    const color = { draft: 'gray', submitted: 'blue', approved: 'green', returned: 'red', none: 'amber', nowork: 'gray' }[st];
+    const label = st === 'none' ? 'Not submitted' : st === 'nowork' ? 'No work this week' : stageLabel(s);
+    const open = ['draft', 'returned'].includes(st) ? ['Continue', 'pri'] : st === 'none' ? ['Fill in', 'pri'] : st === 'nowork' ? ['Undo', 'ghost'] : ['View', 'ghost'];
+    const noWork = consultant && st === 'none' && end < cur ? ` <button class="btn ghost sm" data-act="nw-set" data-end="${end}">I did not work</button>` : '';
     return `<tr><td><b>${nice(end)}</b></td><td class="r">${s && s.total_hours ? h1(s.total_hours) : '—'}</td><td>${pill(label, color)}${s?.late ? ' ' + pill('Late', 'red') : ''}</td>
       <td>${esc(s?.approved_by || '—')}</td><td>${esc(s?.invoice_number || '—')}</td>
-      <td class="r"><button class="btn ${open[1]} sm" data-act="open-week" data-end="${end}">${open[0]}</button></td></tr>`;
+      <td class="r"><button class="btn ${open[1]} sm" data-act="${st === 'nowork' ? 'nw-clear' : 'open-week'}" data-end="${end}">${open[0]}</button>${noWork}</td></tr>`;
   }).join('');
   const xr = { from: addDays(cur, -7 * Math.max(back, 52)), to: cur };
   return `<h1>All weeks</h1><p class="sub">Every week is listed, including the ones you have not filled in yet. Open any of them to fill it in or review it.</p>
@@ -2127,11 +2130,13 @@ async function weekView() {
 
   // C. past weeks with no timesheet (or no hours), oldest first
   const byEnd = weekAgg(mine); const back = Number(R.weeks_back ?? 8); const miss = [];
+  const consultant = S.me.worker_type === 'consultant';
+  const decl = new Set(consultant ? await api('/week-declarations') : []);   // semanas que el consultor marcó «no trabajé»: no se reclaman
   const first = S.me.member_since ? weekEnd(S.me.member_since) : null;   // weeks before the account existed are never reclaimed
   const claim = R.claim_weeks == null ? back : Number(R.claim_weeks);   // cuántas semanas atrás reclama la cinta (la demo solo pide las últimas 2)
-  for (let i = Math.min(back, claim); i >= 1; i--) { const w = addDays(cur, -7 * i); if (first && w < first) continue; const s = byEnd[w]; if (!s || !Number(s.total_hours)) miss.push(w); }
+  for (let i = Math.min(back, claim); i >= 1; i--) { const w = addDays(cur, -7 * i); if (first && w < first) continue; if (decl.has(w)) continue; const s = byEnd[w]; if (!s || !Number(s.total_hours)) miss.push(w); }
   const alert = miss.length ? `<div class="wkalert" role="status"><div class="t">${miss.length === 1 ? 'You have 1 past week with no timesheet. Start with the oldest:' : `You have ${miss.length} past weeks with no timesheet. Start with the oldest:`}</div>
-    <div class="b">${miss.map(w => `<button class="btn ghost" data-act="wk-go" data-end="${w}">Fill in week ending ${nice(w)}</button>`).join('')}</div></div>` : '';
+    <div class="b">${miss.map(w => `<span class="wkpair"><button class="btn ghost" data-act="wk-go" data-end="${w}">Fill in week ending ${nice(w)}</button>${consultant ? `<button class="btn ghost" data-act="nw-set" data-end="${w}" title="${esc(T('Mark this week as no work: it will not be asked for again'))}">I did not work</button>` : ''}</span>`).join('')}</div></div>` : '';
 
   // D. person data
   const co = S.me.brand?.name || S.me.company?.name || '';
@@ -2388,6 +2393,8 @@ async function clockStop(at) {
 }
 Object.assign(actions, {
   'wk-go': el => { S.weekDate = el.dataset.end; render(); },
+  async 'nw-set'(el) { await api('/week-declarations', { method: 'POST', body: { week_ending: el.dataset.end } }); flash('Marked as no work.'); render(); },
+  async 'nw-clear'(el) { await api('/week-declarations/' + el.dataset.end, { method: 'DELETE' }); flash('The week will be asked for again.'); render(); },
   'wk-add'() {
     const p = (S.cache.projects || []).find(x => x.active && wkSvcs(x).length); if (!p) throw new Error('There are no projects to add.');
     const st = WK(); st.extra.push({ lid: 'n' + (++st.n), project_id: p.id, service_id: wkSvcs(p)[0].id, task_id: null, hour_type: 'reg' }); render();

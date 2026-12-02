@@ -3,6 +3,9 @@
   const d = window.I18N_ES || (window.I18N_ES = { exact: {}, patterns: [] });
   Object.assign(d.exact, {
     'Weekly time record': 'Registro semanal de horas',
+    'Mark this week as no work: it will not be asked for again': 'Marcar esta semana sin trabajo: ya no se volverá a pedir',
+    'No work this week': 'Sin trabajo esta semana', 'I did not work': 'No trabajé', 'Undo': 'Deshacer',
+    'Marked as no work.': 'Semana marcada sin trabajo.', 'The week will be asked for again.': 'La semana se volverá a pedir.',
     'Previous week (older)': 'Semana anterior (más antigua)', 'Next week (newer)': 'Semana siguiente (más nueva)', 'Current week': 'Semana actual',
     'Code': 'Código', 'Service': 'Servicio', 'Project': 'Proyecto', 'Total': 'Total', 'Daily total': 'Total diario',
     '+ Add project line': '+ Agregar línea de proyecto', 'Copy lines from previous week': 'Copiar líneas de la semana anterior',
@@ -40,6 +43,7 @@
     [/^Deadline: (.+) after the week ends$/, 'Límite: $1 después de terminar la semana'],
     [/^You have (\d+) past weeks with no timesheet\. Start with the oldest:$/, 'Tienes $1 semanas pasadas sin hoja de horas. Empieza por la más antigua:'],
     [/^Fill in week ending (.+)$/, 'Llenar la semana que termina el $1'],
+    [/^I did not work week ending (.+)$/, 'No trabajé la semana que termina el $1'],
     [/^(.+) ID number$/, 'Número de ID de $1'],
     [/^(\d+) lines copied\.$/, '$1 líneas copiadas.'],
     [/^The most hours you can enter for one day is (\d+(?:\.\d+)?)\.$/, 'El máximo de horas que se pueden escribir en un día es $1.'],

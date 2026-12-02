@@ -202,6 +202,9 @@ class EntryService
                 $entry = TimeEntry::create($attrs + ['client_uuid' => $data['client_uuid'] ?? null]);
             }
 
+            // Si esa semana estaba marcada «no trabajé», con horas ya no lo está.
+            \App\Models\WeekDeclaration::where('user_id', $user->id)->where('week_ending', Week::ending($entry->work_date->toDateString(), $rules->weekStart()))->delete();
+
             // Estas líneas se guardan y las lee el aprobador (persona externa): salen en el idioma de la compañía.
             $line = Lang::with($company->lang(), fn () => $before
                 ? __('Cambiada :before → :after', ['before' => $before, 'after' => $this->describe($entry)])
