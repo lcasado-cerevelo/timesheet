@@ -1,0 +1,546 @@
+[
+ {
+  "clip": "01",
+  "segment": "0-intro",
+  "key": "card",
+  "start": 0.52,
+  "dur": 16.64,
+  "text": "Cerevelo Timesheet reúne en un solo lugar las horas de tu equipo, las aprobaciones internas y del cliente, y la facturación. Cada persona ve solo lo que le corresponde según su rol. Veamos qué hace cada uno."
+ },
+ {
+  "clip": "02",
+  "segment": "1-consultor",
+  "key": "card",
+  "start": 18.84,
+  "dur": 5.16,
+  "text": "El consultor. Registra sus horas y genera su propia factura."
+ },
+ {
+  "clip": "03",
+  "segment": "1-consultor",
+  "key": "login",
+  "start": 24.97,
+  "dur": 4.73,
+  "text": "Cada persona entra con su correo y su contraseña."
+ },
+ {
+  "clip": "04",
+  "segment": "1-consultor",
+  "key": "hoja",
+  "start": 33.26,
+  "dur": 9.41,
+  "text": "Al entrar ve su hoja de la semana: una línea por proyecto, servicio y tarea, y una columna por día."
+ },
+ {
+  "clip": "05",
+  "segment": "1-consultor",
+  "key": "dia",
+  "start": 44.39,
+  "dur": 9.41,
+  "text": "Cada día guarda la hora de entrada, la de salida, el descanso y una nota de lo que se hizo."
+ },
+ {
+  "clip": "06",
+  "segment": "1-consultor",
+  "key": "enviar",
+  "start": 55.38,
+  "dur": 9.84,
+  "text": "Abajo está el total de la semana y el botón para enviarla a aprobación. El envío se firma con la contraseña."
+ },
+ {
+  "clip": "07",
+  "segment": "1-consultor",
+  "key": "semanas",
+  "start": 68.08,
+  "dur": 9.41,
+  "text": "En todas las semanas ve el estado de cada hoja: borrador, enviada, devuelta o aprobada, y en qué factura quedó."
+ },
+ {
+  "clip": "08",
+  "segment": "1-consultor",
+  "key": "comisiones",
+  "start": 80.1,
+  "dur": 11.54,
+  "text": "En mis comisiones ve cuánto ganaría por cada tarea y si cumple las condiciones: la meta de horas, la fecha y su parte del trabajo."
+ },
+ {
+  "clip": "09",
+  "segment": "1-consultor",
+  "key": "facturas",
+  "start": 94.24,
+  "dur": 10.69,
+  "text": "En facturas, el sistema le muestra las semanas listas para cobrar y arma la factura con su tarifa, la retención y el impuesto."
+ },
+ {
+  "clip": "10",
+  "segment": "1-consultor",
+  "key": "historial",
+  "start": 106.04,
+  "dur": 4.73,
+  "text": "Cada factura queda en el historial, con su PDF."
+ },
+ {
+  "clip": "11",
+  "segment": "1-consultor",
+  "key": "reporte",
+  "start": 113.37,
+  "dur": 6.01,
+  "text": "Y en reportes consulta sus horas por proyecto, día, semana o cliente."
+ },
+ {
+  "clip": "12",
+  "segment": "2-empleado",
+  "key": "card",
+  "start": 121.28,
+  "dur": 3.88,
+  "text": "El empleado. Registra su tiempo, sin facturar."
+ },
+ {
+  "clip": "13",
+  "segment": "2-empleado",
+  "key": "login",
+  "start": 126.04,
+  "dur": 4.3,
+  "text": "Entra igual, con su correo y su contraseña."
+ },
+ {
+  "clip": "14",
+  "segment": "2-empleado",
+  "key": "hoja",
+  "start": 134.18,
+  "dur": 8.56,
+  "text": "El empleado llena el total de horas de cada día. No factura: el sistema solo registra su tiempo."
+ },
+ {
+  "clip": "15",
+  "segment": "2-empleado",
+  "key": "codigo",
+  "start": 142.75,
+  "dur": 6.43,
+  "text": "Cada línea lleva un código: horas regulares, tiempo extra, vacaciones, enfermedad o feriado."
+ },
+ {
+  "clip": "16",
+  "segment": "2-empleado",
+  "key": "total",
+  "start": 150.37,
+  "dur": 8.13,
+  "text": "El total se compara con sus horas de la semana, y el sistema avisa si se pasa."
+ },
+ {
+  "clip": "17",
+  "segment": "2-empleado",
+  "key": "semanas",
+  "start": 161.39,
+  "dur": 5.58,
+  "text": "También ve todas sus semanas y el estado de cada una."
+ },
+ {
+  "clip": "18",
+  "segment": "2-empleado",
+  "key": "comisiones",
+  "start": 169.57,
+  "dur": 4.73,
+  "text": "Y si participa en una comisión, la ve aquí."
+ },
+ {
+  "clip": "19",
+  "segment": "3-aprobador-interno",
+  "key": "card",
+  "start": 176.16,
+  "dur": 6.01,
+  "text": "El aprobador interno. Revisa las horas antes de que lleguen al cliente."
+ },
+ {
+  "clip": "20",
+  "segment": "3-aprobador-interno",
+  "key": "login",
+  "start": 183.31,
+  "dur": 5.58,
+  "text": "Es una persona de la compañía con el permiso de aprobar."
+ },
+ {
+  "clip": "21",
+  "segment": "3-aprobador-interno",
+  "key": "pendientes",
+  "start": 194.22,
+  "dur": 8.56,
+  "text": "En aprobaciones ve las hojas que esperan su decisión. Los filtros de arriba aplican a todos los estados."
+ },
+ {
+  "clip": "22",
+  "segment": "3-aprobador-interno",
+  "key": "detalle",
+  "start": 204.5,
+  "dur": 7.28,
+  "text": "Al escoger una hoja ve las horas por día y las notas de cada línea."
+ },
+ {
+  "clip": "23",
+  "segment": "3-aprobador-interno",
+  "key": "firmas",
+  "start": 211.79,
+  "dur": 10.26,
+  "text": "Una línea resume quién aprobó y quién falta, con sus fechas. Al abrirla aparecen el detalle por servicio y las firmas digitales."
+ },
+ {
+  "clip": "24",
+  "segment": "3-aprobador-interno",
+  "key": "decidir",
+  "start": 223.31,
+  "dur": 10.69,
+  "text": "Puede aprobar, o devolver con un comentario. Si la hoja tiene varios proyectos, puede devolver solo uno y el resto sigue su curso."
+ },
+ {
+  "clip": "25",
+  "segment": "3-aprobador-interno",
+  "key": "aprobada",
+  "start": 234.01,
+  "dur": 6.86,
+  "text": "Aprueba con su contraseña, que funciona como firma. La hoja pasa entonces al cliente."
+ },
+ {
+  "clip": "26",
+  "segment": "3-aprobador-interno",
+  "key": "historial",
+  "start": 244.09,
+  "dur": 3.88,
+  "text": "Lo ya decidido queda en el historial."
+ },
+ {
+  "clip": "27",
+  "segment": "3-aprobador-interno",
+  "key": "tareas",
+  "start": 250.57,
+  "dur": 6.86,
+  "text": "También ve las tareas de los proyectos que supervisa, y puede marcarlas como completadas."
+ },
+ {
+  "clip": "28",
+  "segment": "4-aprobador-externo",
+  "key": "card",
+  "start": 259.33,
+  "dur": 6.01,
+  "text": "El aprobador externo. Es la persona del cliente que aprueba las horas."
+ },
+ {
+  "clip": "29",
+  "segment": "4-aprobador-externo",
+  "key": "login",
+  "start": 266.39,
+  "dur": 3.88,
+  "text": "El cliente entra con su propia cuenta."
+ },
+ {
+  "clip": "30",
+  "segment": "4-aprobador-externo",
+  "key": "pendientes",
+  "start": 274.6,
+  "dur": 7.28,
+  "text": "Ve solo las horas de sus proyectos, y solo cuando ya pasaron la revisión interna."
+ },
+ {
+  "clip": "31",
+  "segment": "4-aprobador-externo",
+  "key": "detalle",
+  "start": 283.63,
+  "dur": 6.01,
+  "text": "Revisa el detalle de cada semana, con las notas del trabajo realizado."
+ },
+ {
+  "clip": "32",
+  "segment": "4-aprobador-externo",
+  "key": "varias",
+  "start": 292.26,
+  "dur": 6.86,
+  "text": "Si tiene varias semanas pendientes, las marca y las ve juntas, agrupadas por persona."
+ },
+ {
+  "clip": "33",
+  "segment": "4-aprobador-externo",
+  "key": "clave",
+  "start": 299.13,
+  "dur": 2.6,
+  "text": "Con una sola contraseña,"
+ },
+ {
+  "clip": "34",
+  "segment": "4-aprobador-externo",
+  "key": "aprobadas",
+  "start": 303.44,
+  "dur": 4.73,
+  "text": "las aprueba todas. Cada hoja conserva su propia firma."
+ },
+ {
+  "clip": "35",
+  "segment": "4-aprobador-externo",
+  "key": "historial",
+  "start": 309.89,
+  "dur": 5.16,
+  "text": "Y puede consultar en cualquier momento lo que ya aprobó."
+ },
+ {
+  "clip": "36",
+  "segment": "5-gerente-de-proyecto",
+  "key": "card",
+  "start": 316.96,
+  "dur": 6.01,
+  "text": "El gerente de proyecto del cliente. Además de aprobar, sigue el avance."
+ },
+ {
+  "clip": "37",
+  "segment": "5-gerente-de-proyecto",
+  "key": "login",
+  "start": 323.89,
+  "dur": 3.45,
+  "text": "Entra con su cuenta de cliente."
+ },
+ {
+  "clip": "38",
+  "segment": "5-gerente-de-proyecto",
+  "key": "avance",
+  "start": 334.8,
+  "dur": 7.28,
+  "text": "En avance ve el presupuesto de horas del proyecto, lo consumido y lo que queda."
+ },
+ {
+  "clip": "39",
+  "segment": "5-gerente-de-proyecto",
+  "key": "tareas",
+  "start": 343.37,
+  "dur": 6.86,
+  "text": "Más abajo está el estado de cada tarea y las horas semana por semana."
+ },
+ {
+  "clip": "40",
+  "segment": "5-gerente-de-proyecto",
+  "key": "reporte",
+  "start": 354.11,
+  "dur": 6.01,
+  "text": "En reportes ve las horas de todo el equipo en sus proyectos,"
+ },
+ {
+  "clip": "41",
+  "segment": "5-gerente-de-proyecto",
+  "key": "persona",
+  "start": 361.85,
+  "dur": 6.43,
+  "text": "agrupadas por persona y separadas por estado: aprobadas, enviadas, devueltas o en borrador."
+ },
+ {
+  "clip": "42",
+  "segment": "5-gerente-de-proyecto",
+  "key": "hoja",
+  "start": 369.98,
+  "dur": 4.3,
+  "text": "Y puede generar la hoja para el cliente:"
+ },
+ {
+  "clip": "43",
+  "segment": "5-gerente-de-proyecto",
+  "key": "previa",
+  "start": 377.29,
+  "dur": 8.56,
+  "text": "el detalle de las horas aprobadas con la descripción del trabajo, para descargar en PDF, Excel o CSV."
+ },
+ {
+  "clip": "44",
+  "segment": "6-oficina",
+  "key": "card",
+  "start": 387.57,
+  "dur": 6.43,
+  "text": "La oficina. Lleva la operación del día a día, sin administrar la compañía."
+ },
+ {
+  "clip": "45",
+  "segment": "6-oficina",
+  "key": "login",
+  "start": 394.97,
+  "dur": 2.6,
+  "text": "Es el personal administrativo."
+ },
+ {
+  "clip": "46",
+  "segment": "6-oficina",
+  "key": "aprobaciones",
+  "start": 405.52,
+  "dur": 7.71,
+  "text": "La oficina ve las hojas de todas las personas y en qué etapa está cada una."
+ },
+ {
+  "clip": "47",
+  "segment": "6-oficina",
+  "key": "curso",
+  "start": 414.92,
+  "dur": 6.01,
+  "text": "En curso muestra las horas que la gente todavía no ha enviado."
+ },
+ {
+  "clip": "48",
+  "segment": "6-oficina",
+  "key": "avance",
+  "start": 423.52,
+  "dur": 3.45,
+  "text": "Ve el avance de cualquier proyecto,"
+ },
+ {
+  "clip": "49",
+  "segment": "6-oficina",
+  "key": "comisiones",
+  "start": 429.57,
+  "dur": 4.73,
+  "text": "las comisiones, donde marca las que ya se pagaron,"
+ },
+ {
+  "clip": "50",
+  "segment": "6-oficina",
+  "key": "facturas",
+  "start": 438.11,
+  "dur": 3.88,
+  "text": "y las facturas de todos los consultores."
+ },
+ {
+  "clip": "51",
+  "segment": "6-oficina",
+  "key": "reporte",
+  "start": 445.8,
+  "dur": 4.73,
+  "text": "Tiene el reporte de horas de toda la compañía,"
+ },
+ {
+  "clip": "52",
+  "segment": "6-oficina",
+  "key": "exportar",
+  "start": 452.23,
+  "dur": 7.71,
+  "text": "y las exportaciones para otros sistemas. Lo que no puede es cambiar reglas, personas ni tarifas."
+ },
+ {
+  "clip": "53",
+  "segment": "7-dueno",
+  "key": "card",
+  "start": 461.84,
+  "dur": 2.6,
+  "text": "El dueño. Configura todo."
+ },
+ {
+  "clip": "54",
+  "segment": "7-dueno",
+  "key": "login",
+  "start": 465.37,
+  "dur": 2.5,
+  "text": "Tiene acceso completo."
+ },
+ {
+  "clip": "55",
+  "segment": "7-dueno",
+  "key": "personas",
+  "start": 475.79,
+  "dur": 7.71,
+  "text": "El dueño administra las personas: las invita por correo y define el rol de cada una."
+ },
+ {
+  "clip": "56",
+  "segment": "7-dueno",
+  "key": "persona",
+  "start": 485.21,
+  "dur": 8.99,
+  "text": "En cada persona define el tipo, la tarifa, la retención y si puede facturar con solo la aprobación interna."
+ },
+ {
+  "clip": "57",
+  "segment": "7-dueno",
+  "key": "cobro",
+  "start": 495.73,
+  "dur": 5.58,
+  "text": "Las condiciones de cobro de cada consultor quedan a la vista."
+ },
+ {
+  "clip": "58",
+  "segment": "7-dueno",
+  "key": "aprobadores",
+  "start": 504.37,
+  "dur": 5.16,
+  "text": "Define los aprobadores del cliente y si entran con cuenta,"
+ },
+ {
+  "clip": "59",
+  "segment": "7-dueno",
+  "key": "clientes",
+  "start": 511.25,
+  "dur": 2.5,
+  "text": "los clientes,"
+ },
+ {
+  "clip": "60",
+  "segment": "7-dueno",
+  "key": "proyectos",
+  "start": 515.45,
+  "dur": 2.5,
+  "text": "y los proyectos."
+ },
+ {
+  "clip": "61",
+  "segment": "7-dueno",
+  "key": "proyecto",
+  "start": 519.65,
+  "dur": 6.43,
+  "text": "Cada proyecto tiene su tarifa, su presupuesto de horas y las personas asignadas."
+ },
+ {
+  "clip": "62",
+  "segment": "7-dueno",
+  "key": "servicios",
+  "start": 526.99,
+  "dur": 8.56,
+  "text": "Y sus servicios, cada uno con su tipo de aprobación: interna, externa o ambas, además de las tareas."
+ },
+ {
+  "clip": "63",
+  "segment": "7-dueno",
+  "key": "completar",
+  "start": 538.65,
+  "dur": 4.73,
+  "text": "Al completar una tarea, el sistema calcula las comisiones."
+ },
+ {
+  "clip": "64",
+  "segment": "7-dueno",
+  "key": "liberar",
+  "start": 545.13,
+  "dur": 3.88,
+  "text": "El dueño decide cuándo liberarlas para pago."
+ },
+ {
+  "clip": "65",
+  "segment": "7-dueno",
+  "key": "reglas",
+  "start": 551.63,
+  "dur": 8.99,
+  "text": "En ajustes define las reglas: la fecha límite, las semanas que se pueden llenar y el envío por partes."
+ },
+ {
+  "clip": "66",
+  "segment": "7-dueno",
+  "key": "marca",
+  "start": 562.33,
+  "dur": 7.71,
+  "text": "La marca: nombre, logo y colores, que salen en la web, los correos y las facturas."
+ },
+ {
+  "clip": "67",
+  "segment": "7-dueno",
+  "key": "integracion",
+  "start": 571.73,
+  "dur": 4.3,
+  "text": "Y la integración con el sistema de contabilidad."
+ },
+ {
+  "clip": "68",
+  "segment": "8-cierre",
+  "key": "card",
+  "start": 577.96,
+  "dur": 8.99,
+  "text": "Cerevelo Timesheet: horas, aprobaciones y facturas, con cada persona viendo solo lo que le corresponde. Para una demostración, contáctenos."
+ }
+]
