@@ -11,14 +11,22 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:var(--tinta);background:var(--fondo);line-height:1.45}
 header{background:var(--azul);color:#fff}
-.top{max-width:1280px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:14px}
+.top{max-width:1560px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:14px}
 .top img{width:44px;height:44px;border-radius:10px;background:#fff;padding:3px}
 .top h1{font-size:1.15rem;margin:0;font-weight:600}
 .top p{margin:2px 0 0;font-size:.85rem;opacity:.85}
-main{max-width:1280px;margin:0 auto;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
+main{max-width:1560px;margin:0 auto;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
 .player{background:#000;border-radius:12px;overflow:hidden;box-shadow:0 2px 14px rgba(0,0,0,.18)}
 video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#000}
-.ahora{margin-top:12px;font-size:.95rem;color:var(--gris)}
+.barra{margin-top:12px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.ahora{margin:0;font-size:.95rem;color:var(--gris);flex:1 1 260px}
+.botones{display:flex;flex-wrap:wrap;gap:8px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;padding:9px 14px;border-radius:8px;font-size:.9rem;font-weight:600;background:var(--azul);color:#fff}
+.btn.sec{background:#fff;color:var(--azul);border:1px solid var(--azul)}
+.btn:hover{filter:brightness(1.12)}
+.btn:focus-visible{outline:3px solid #8fb3d6;outline-offset:2px}
+.meta{margin:8px 0 0;font-size:.85rem;color:var(--gris)}
+.aviso{font-size:.85rem;color:var(--verde);font-weight:600;min-height:1.2em;margin:6px 0 0}
 .ahora b{color:var(--tinta)}
 nav{background:var(--blanco);border:1px solid var(--linea);border-radius:12px;max-height:calc(100vh - 110px);overflow:auto;position:sticky;top:12px}
 nav h2{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--gris);margin:0;padding:14px 16px 8px}
@@ -34,7 +42,6 @@ nav h2{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(-
 .sub{all:unset;box-sizing:border-box;display:flex;width:100%;gap:8px;padding:6px 16px 6px 50px;cursor:pointer;font-size:.88rem;color:#32404d}
 .sub .tm{margin-left:auto;font-size:.78rem;color:var(--gris);font-variant-numeric:tabular-nums}
 .sub.on{color:var(--verde);font-weight:600;background:#eaf4ee}
-footer{max-width:1280px;margin:0 auto;padding:6px 20px 28px;color:var(--gris);font-size:.82rem}
 @media(max-width:900px){main{grid-template-columns:1fr;padding:12px}nav{position:static;max-height:none}.top{padding:12px}}
 </style>
 </head>
@@ -43,11 +50,18 @@ footer{max-width:1280px;margin:0 auto;padding:6px 20px 28px;color:var(--gris);fo
 <main>
 <section>
   <div class="player"><video id="v" controls preload="metadata" playsinline src="cerevelo-timesheet-demo.mp4">Tu navegador no puede reproducir este video.</video></div>
-  <p class="ahora" id="ahora">Elige un rol o un tema de la lista para ir directo a esa parte.</p>
+  <div class="barra">
+    <p class="ahora" id="ahora">Elige un rol o un tema de la lista para ir directo a esa parte.</p>
+    <div class="botones">
+      <button type="button" class="btn" id="pant">Ver en pantalla completa</button>
+      <button type="button" class="btn sec" id="copiar">Copiar enlace de esta parte</button>
+    </div>
+  </div>
+  <p class="aviso" id="aviso" role="status" aria-live="polite"></p>
+  <p class="meta">Duración total del video: 9:22</p>
 </section>
 <nav aria-label="Capítulos del video"><h2>Capítulos</h2><div id="lista"></div></nav>
 </main>
-<footer>Duración: 9:22. Cada capítulo tiene su propio enlace: copia la dirección de la página después de elegir uno.</footer>
 <script src="demo.js"></script>
 </body>
 </html>
