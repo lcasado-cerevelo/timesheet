@@ -557,16 +557,20 @@ class DemoSeeder
     {
         $this->at($this->weekStart(self::WEEKS)->setTime(9, 0));
         $done = [];
+        $first = min(self::WEEKS, $this->weeksBack());          // la primera semana con horas
+        $paidAt = $first >= self::WEEKS ? 4 : max(3, $first - 1);   // cuando se factura (y se paga) lo más viejo
+        $sentAt = max(2, $paidAt - 2);                           // y cuando se factura lo siguiente, que queda enviado sin pagar
         for ($k = self::WEEKS; $k >= 0; $k--) {
             $this->week($k);
             foreach ($done[$k] ?? [] as $key) {
                 $this->complete($this->t[$key], $this->day($k, 10, '09:00'));
             }
-            if ($k === 4) {
-                $this->invoicePeriod($this->weekStart(self::WEEKS)->toDateString(), $this->weekStart(5)->addDays(6)->toDateString(), true, $this->day(4, 6, '12:00'));
+            // Las facturas se arman sobre las semanas que sí tienen horas (la demo parte del mes anterior, así que a principios de mes son pocas).
+            if ($k === $paidAt) {
+                $this->invoicePeriod($this->weekStart($first)->toDateString(), $this->weekStart($paidAt + 1)->addDays(6)->toDateString(), true, $this->day($paidAt, 6, '12:00'));
             }
-            if ($k === 2) {
-                $this->invoicePeriod($this->weekStart(4)->toDateString(), $this->weekStart(3)->addDays(6)->toDateString(), false, $this->day(2, 6, '12:00'));
+            if ($k === $sentAt) {
+                $this->invoicePeriod($this->weekStart($paidAt)->toDateString(), $this->weekStart($sentAt + 1)->addDays(6)->toDateString(), false, $this->day($sentAt, 6, '12:00'));
             }
         }
         // Red de seguridad: todo lo anterior a la semana pasada tiene que quedar aprobado (interna y del cliente). Si alguna hoja se quedó a medias,

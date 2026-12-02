@@ -58,7 +58,10 @@ class DemoSeedTest extends TestCase
 
         // El mes anterior, aprobado por completo y con las dos aprobaciones; la semana pasada, enviada sin aprobar; esta semana, nada.
         $sheets = Timesheet::where('company_id', $co->id);
-        $this->assertGreaterThan(3, (clone $sheets)->where('status', 'approved')->count());
+        $this->assertGreaterThan(0, (clone $sheets)->where('status', 'approved')->count());
+        // Todo lo anterior a la semana pasada está aprobado, sea cual sea el día en que se siembre (el número de semanas cambia con la fecha).
+        $lastWeek = \Carbon\CarbonImmutable::now($co->timezone)->startOfDay()->startOfWeek(\Carbon\Carbon::SUNDAY)->subWeek()->toDateString();
+        $this->assertSame(0, (clone $sheets)->where('week_ending', '<', $lastWeek)->where('status', '!=', 'approved')->count());
         $this->assertSame(0, (clone $sheets)->whereNotIn('status', ['approved', 'submitted'])->count());
         $this->assertGreaterThan(0, (clone $sheets)->where('status', 'submitted')->where('stage', 'external')->count(), 'enviada, pendiente del cliente');
         $this->assertGreaterThan(0, (clone $sheets)->where('late', true)->count(), 'tardía');
