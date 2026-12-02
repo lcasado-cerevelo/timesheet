@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cerevelo Timesheet · Demostración en video</title>
+<meta name="description" content="Qué hace cada rol en Cerevelo Timesheet: consultor, empleado, aprobador interno y externo, gerente de proyecto, oficina y dueño.">
+<link rel="icon" href="logo.png">
+<style>
+:root{--azul:#1f4e79;--verde:#14603B;--tinta:#1b2733;--gris:#5b6773;--linea:#dde3ea;--fondo:#f4f6f9;--blanco:#fff}
+*{box-sizing:border-box}
+body{margin:0;font-family:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:var(--tinta);background:var(--fondo);line-height:1.45}
+header{background:var(--azul);color:#fff}
+.top{max-width:1280px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:14px}
+.top img{width:44px;height:44px;border-radius:10px;background:#fff;padding:3px}
+.top h1{font-size:1.15rem;margin:0;font-weight:600}
+.top p{margin:2px 0 0;font-size:.85rem;opacity:.85}
+main{max-width:1280px;margin:0 auto;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
+.player{background:#000;border-radius:12px;overflow:hidden;box-shadow:0 2px 14px rgba(0,0,0,.18)}
+video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#000}
+.ahora{margin-top:12px;font-size:.95rem;color:var(--gris)}
+.ahora b{color:var(--tinta)}
+nav{background:var(--blanco);border:1px solid var(--linea);border-radius:12px;max-height:calc(100vh - 110px);overflow:auto;position:sticky;top:12px}
+nav h2{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--gris);margin:0;padding:14px 16px 8px}
+.cap{border-top:1px solid var(--linea)}
+.cap>button{all:unset;box-sizing:border-box;display:flex;width:100%;gap:10px;align-items:center;padding:11px 16px;cursor:pointer;font-weight:600;font-size:.95rem}
+.cap>button:hover,.sub:hover{background:#eef3f8}
+.cap>button:focus-visible,.sub:focus-visible{outline:2px solid var(--azul);outline-offset:-2px}
+.cap .n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--azul);color:#fff;font-size:.75rem;display:grid;place-items:center}
+.cap .tm{margin-left:auto;font-weight:400;font-size:.8rem;color:var(--gris);font-variant-numeric:tabular-nums}
+.cap.on>button{background:#e6eef6;color:var(--azul)}
+.subs{display:none;padding:0 0 8px}
+.cap.open .subs{display:block}
+.sub{all:unset;box-sizing:border-box;display:flex;width:100%;gap:8px;padding:6px 16px 6px 50px;cursor:pointer;font-size:.88rem;color:#32404d}
+.sub .tm{margin-left:auto;font-size:.78rem;color:var(--gris);font-variant-numeric:tabular-nums}
+.sub.on{color:var(--verde);font-weight:600;background:#eaf4ee}
+footer{max-width:1280px;margin:0 auto;padding:6px 20px 28px;color:var(--gris);font-size:.82rem}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:12px}nav{position:static;max-height:none}.top{padding:12px}}
+</style>
+</head>
+<body>
+<header><div class="top"><img src="logo.png" alt="Cerevelo"><div><h1>Cerevelo Timesheet</h1><p>Horas, aprobaciones y facturas: qué hace cada rol</p></div></div></header>
+<main>
+<section>
+  <div class="player"><video id="v" controls preload="metadata" playsinline src="cerevelo-timesheet-demo.mp4">Tu navegador no puede reproducir este video.</video></div>
+  <p class="ahora" id="ahora">Elige un rol o un tema de la lista para ir directo a esa parte.</p>
+</section>
+<nav aria-label="Capítulos del video"><h2>Capítulos</h2><div id="lista"></div></nav>
+</main>
+<footer>Duración: 9:22. Cada capítulo tiene su propio enlace: copia la dirección de la página después de elegir uno.</footer>
+<script>
+var DATA = {"total": 562.5, "chapters": [{"id": "introduccion", "title": "Introducción", "t": 0, "subs": []}, {"id": "consultor", "title": "El consultor", "t": 15.6, "subs": [{"t": 30.4, "title": "Su hoja de la semana", "id": "consultor-hoja"}, {"t": 39.7, "title": "Horas de cada día", "id": "consultor-dia"}, {"t": 48.6, "title": "Enviar a aprobación", "id": "consultor-enviar"}, {"t": 59.7, "title": "Todas sus semanas", "id": "consultor-semanas"}, {"t": 71.6, "title": "Mis comisiones", "id": "consultor-comisiones"}, {"t": 85.0, "title": "Crear su factura", "id": "consultor-facturas"}, {"t": 94.5, "title": "Historial de facturas", "id": "consultor-historial"}, {"t": 101.7, "title": "Reportes", "id": "consultor-reporte"}]}, {"id": "empleado", "title": "El empleado", "t": 108.2, "subs": [{"t": 123.8, "title": "Su hoja de la semana", "id": "empleado-hoja"}, {"t": 132.1, "title": "Códigos de tiempo", "id": "empleado-codigo"}, {"t": 141.6, "title": "Total y horas de la semana", "id": "empleado-total"}, {"t": 150.2, "title": "Todas sus semanas", "id": "empleado-semanas"}, {"t": 157.0, "title": "Comisiones", "id": "empleado-comisiones"}]}, {"id": "aprobador-interno", "title": "El aprobador interno", "t": 162.7, "subs": [{"t": 181.1, "title": "Hojas pendientes", "id": "aprobador-interno-pendientes"}, {"t": 190.4, "title": "Horas y notas", "id": "aprobador-interno-detalle"}, {"t": 195.6, "title": "Quién aprobó y firmas", "id": "aprobador-interno-firmas"}, {"t": 206.3, "title": "Aprobar o devolver", "id": "aprobador-interno-decidir"}, {"t": 215.8, "title": "Firma con contraseña", "id": "aprobador-interno-aprobada"}, {"t": 225.8, "title": "Historial", "id": "aprobador-interno-historial"}, {"t": 231.7, "title": "Tareas de los proyectos", "id": "aprobador-interno-tareas"}]}, {"id": "aprobador-externo", "title": "El aprobador externo", "t": 239.6, "subs": [{"t": 255.5, "title": "Hojas del cliente", "id": "aprobador-externo-pendientes"}, {"t": 264.6, "title": "Detalle de la semana", "id": "aprobador-externo-detalle"}, {"t": 273.0, "title": "Marcar varias semanas", "id": "aprobador-externo-varias"}, {"t": 280.2, "title": "Una sola contraseña", "id": "aprobador-externo-clave"}, {"t": 285.0, "title": "Aprobadas", "id": "aprobador-externo-aprobadas"}, {"t": 291.9, "title": "Lo ya aprobado", "id": "aprobador-externo-historial"}]}, {"id": "gerente-de-proyecto", "title": "El gerente de proyecto del cliente", "t": 297.9, "subs": [{"t": 317.0, "title": "Avance del proyecto", "id": "gerente-de-proyecto-avance"}, {"t": 324.4, "title": "Tareas y semanas", "id": "gerente-de-proyecto-tareas"}, {"t": 334.2, "title": "Reporte de horas", "id": "gerente-de-proyecto-reporte"}, {"t": 340.1, "title": "Por persona y estado", "id": "gerente-de-proyecto-persona"}, {"t": 349.6, "title": "Hoja para el cliente", "id": "gerente-de-proyecto-hoja"}, {"t": 355.8, "title": "Descargar PDF, Excel o CSV", "id": "gerente-de-proyecto-previa"}]}, {"id": "oficina", "title": "La oficina", "t": 365.4, "subs": [{"t": 384.2, "title": "Hojas de todas las personas", "id": "oficina-aprobaciones"}, {"t": 392.8, "title": "Horas sin enviar", "id": "oficina-curso"}, {"t": 400.1, "title": "Avance de proyectos", "id": "oficina-avance"}, {"t": 406.2, "title": "Comisiones pagadas", "id": "oficina-comisiones"}, {"t": 414.4, "title": "Facturas de consultores", "id": "oficina-facturas"}, {"t": 421.7, "title": "Reporte de la compañía", "id": "oficina-reporte"}, {"t": 426.6, "title": "Exportaciones", "id": "oficina-exportar"}]}, {"id": "dueno", "title": "El dueño", "t": 436.2, "subs": [{"t": 451.5, "title": "Personas y roles", "id": "dueno-personas"}, {"t": 460.4, "title": "Tipo, tarifa y retención", "id": "dueno-persona"}, {"t": 470.4, "title": "Condiciones de cobro", "id": "dueno-cobro"}, {"t": 478.3, "title": "Aprobadores del cliente", "id": "dueno-aprobadores"}, {"t": 485.4, "title": "Clientes", "id": "dueno-clientes"}, {"t": 489.7, "title": "Proyectos", "id": "dueno-proyectos"}, {"t": 493.8, "title": "Tarifa, presupuesto y personas", "id": "dueno-proyecto"}, {"t": 501.1, "title": "Servicios y tipo de aprobación", "id": "dueno-servicios"}, {"t": 513.1, "title": "Completar una tarea", "id": "dueno-completar"}, {"t": 519.4, "title": "Liberar comisiones", "id": "dueno-liberar"}, {"t": 526.1, "title": "Reglas de ajustes", "id": "dueno-reglas"}, {"t": 536.0, "title": "Marca", "id": "dueno-marca"}, {"t": 545.3, "title": "Integración contable", "id": "dueno-integracion"}]}, {"id": "cierre", "title": "Cierre", "t": 550.8, "subs": []}]};
+(function(){
+  var v=document.getElementById('v'), lista=document.getElementById('lista'), ahora=document.getElementById('ahora');
+  var items=[], flat=[];
+  function fmt(s){s=Math.round(s);return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2)}
+  DATA.chapters.forEach(function(c,i){
+    var box=document.createElement('div'); box.className='cap'; box.id='c-'+c.id;
+    var b=document.createElement('button'); b.type='button';
+    b.innerHTML='<span class="n">'+(i===0||i===DATA.chapters.length-1?'•':i)+'</span><span>'+c.title+'</span><span class="tm">'+fmt(c.t)+'</span>';
+    b.addEventListener('click',function(){go(c.id,c.t,true)});
+    box.appendChild(b);
+    var sw=document.createElement('div'); sw.className='subs';
+    c.subs.forEach(function(s){
+      var sb=document.createElement('button'); sb.type='button'; sb.className='sub'; sb.id='s-'+s.id;
+      sb.innerHTML='<span>'+s.title+'</span><span class="tm">'+fmt(s.t)+'</span>';
+      sb.addEventListener('click',function(){go(s.id,s.t,true)});
+      sw.appendChild(sb); flat.push({id:s.id,t:s.t,el:sb,cap:box,title:s.title,ctitle:c.title});
+    });
+    box.appendChild(sw); lista.appendChild(box);
+    items.push({id:c.id,t:c.t,el:box,title:c.title}); flat.push({id:c.id,t:c.t,el:null,cap:box,title:c.title,ctitle:c.title,isCap:true});
+  });
+  var all=flat.slice().sort(function(a,b){return a.t-b.t});
+  function go(id,t,play){
+    v.currentTime=t; if(play){var p=v.play(); if(p&&p.catch)p.catch(function(){})}
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+    mark(t);
+  }
+  function mark(t){
+    var capNow=null; items.forEach(function(c){ if(c.t<=t+0.05) capNow=c });
+    items.forEach(function(c){ var on=(c===capNow); c.el.classList.toggle('on',on); if(on) c.el.classList.add('open'); else c.el.classList.remove('open') });
+    var subNow=null; flat.forEach(function(s){ if(!s.isCap && s.t<=t+0.05 && (!capNow||s.cap===capNow.el)) subNow=s });
+    flat.forEach(function(s){ if(!s.isCap) s.el.classList.toggle('on',s===subNow) });
+    if(capNow) ahora.innerHTML='Ahora: <b>'+capNow.title+'</b>'+(subNow?' · '+subNow.title:'');
+  }
+  v.addEventListener('timeupdate',function(){mark(v.currentTime)});
+  v.addEventListener('seeked',function(){mark(v.currentTime)});
+  function fromHash(){
+    var id=decodeURIComponent((location.hash||'').slice(1)); if(!id) return false;
+    var f=all.filter(function(x){return x.id===id})[0]; if(!f) return false;
+    var t=f.t, start=function(){v.currentTime=t; mark(t)};
+    if(v.readyState>0) start(); else v.addEventListener('loadedmetadata',start,{once:true});
+    return true;
+  }
+  window.addEventListener('hashchange',fromHash);
+  if(!fromHash()){ items[0].el.classList.add('open','on') }
+})();
+</script>
+</body>
+</html>
