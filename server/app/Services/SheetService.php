@@ -27,6 +27,12 @@ class SheetService
     {
     }
 
+    /** El mayor número de parte usado en la semana, contando las hojas anuladas: conservan su número y la base no deja repetirlo. */
+    private function lastPart(User $user, string $weekEnding): int
+    {
+        return (int) Timesheet::where('user_id', $user->id)->where('week_ending', $weekEnding)->max('part');
+    }
+
     /** Las hojas (partes) de la semana que termina ese domingo, en orden. */
     public function weekSheets(User $user, string $weekEnding): Collection
     {
@@ -118,7 +124,7 @@ class SheetService
             // una parte hasta ese día y lo que sigue pasa a un borrador, que sigue abierto. (Antes se reenviaba entera y bloqueaba días que aún no llegan.)
             foreach ($resubmit as $r) {
                 if ($r->period_start === null && $r->project_id === null && $through < $end) {
-                    $r->forceFill(['period_start' => $start, 'period_end' => $through, 'part' => $r->part ?: ((int) $sheets->max('part') + 1)])->save();
+                    $r->forceFill(['period_start' => $start, 'period_end' => $through, 'part' => $r->part ?: $this->lastPart($user, $end) + 1])->save();
                     $later = TimeEntry::where('timesheet_id', $r->id)->where('work_date', '>', $through)->pluck('id');
                     if ($later->isNotEmpty()) {
                         $draft ??= Timesheet::create(['company_id' => $user->company_id, 'user_id' => $user->id, 'week_ending' => $end, 'status' => Timesheet::DRAFT, 'version' => 1]);
@@ -138,7 +144,7 @@ class SheetService
             }
 
             $sent = collect();
-            $part = (int) $sheets->max('part');
+            $part = $this->lastPart($user, $end);
             foreach ($resubmit as $r) {
                 $sent->push($this->submit($r, $user, $channel, $note));
             }

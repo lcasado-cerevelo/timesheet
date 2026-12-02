@@ -33,6 +33,35 @@ class PartialSubmissionTest extends TestCase
         Service::where('project_id', $this->project->id)->update(['approval_mode' => 'none']);
     }
 
+    public function test_a_voided_part_keeps_its_number_so_the_next_partial_send_does_not_collide(): void
+    {
+        $this->world();
+        $this->noApproval();
+        $this->enable();
+        Sanctum::actingAs($this->worker);
+        $this->hours('2026-10-19');
+        $this->hours('2026-10-20');
+        $this->postJson('/api/sheets/submit-days', ['through' => '2026-10-20'])->assertOk();
+        $first = Timesheet::where('user_id', $this->worker->id)->where('part', 1)->firstOrFail();
+        app(\App\Services\SheetService::class)->voidSheet($first, $this->owner, 'Para reenviar por partes');
+        $this->assertSame('void', $first->fresh()->status);
+
+        // Antes esto daba "Server Error": la parte nueva tomaba el número 1, que la hoja anulada conserva.
+        $this->hours('2026-10-19');
+        $this->hours('2026-10-20');
+        $this->postJson('/api/sheets/submit-days', ['through' => '2026-10-20'])->assertOk();
+        $live = Timesheet::where('user_id', $this->worker->id)->where('status', '!=', 'void')->get();
+        $this->assertCount(1, $live);
+        $this->assertSame(2, (int) $live[0]->part);
+        $this->assertSame('2026-10-19', $live[0]->periodStarting());
+        $this->assertSame(16.0, (float) $live[0]->total_hours);
+
+        // Y otra vez, con otro bloque, sigue numerando sin chocar.
+        $this->hours('2026-10-21');
+        $this->postJson('/api/sheets/submit-days', ['through' => '2026-10-21'])->assertOk();
+        $this->assertSame([1, 2, 3], Timesheet::where('user_id', $this->worker->id)->orderBy('part')->pluck('part')->map(fn ($p) => (int) $p)->all());
+    }
+
     public function test_it_is_off_by_default(): void
     {
         $this->world();

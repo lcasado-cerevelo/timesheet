@@ -10,3 +10,4 @@ Estas reglas son de Luis, el dueño del proyecto. Valen para cualquier sesión d
 6. **No toques producción:** ni el `.env` del servidor ni la base de datos real. Los scripts de la carpeta `Database/` no se corren contra la base real.
 7. **Responde siempre en español.** Los nombres técnicos (tablas, comandos, variables, carpetas) van en inglés.
 8. **Di la verdad sobre lo que verificaste.** Si no corriste las pruebas o no lo viste funcionando, dilo.
+9. **No entregues nada que no hayas probado de verdad.** Antes de dar un arreglo o una función por lista, reproduce el caso real (el que Luis describió o el que sale en el log) y mira que falle antes y funcione después, además de correr la suite. Si algo no se pudo probar, dilo antes de entregarlo, no después de que explote en producción.
