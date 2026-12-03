@@ -27,9 +27,9 @@ class HoursReportService
         $person = ! empty($d['user_id']) ? (int) $d['user_id'] : null;
         $customer = ! empty($d['customer_id']) ? (int) $d['customer_id'] : null;
         if ($u->isApprover()) {
-            return $this->manager->entries($this->manager->manager($u), $d['from'], $d['to'], $project)
+            return app(EntryApprovalService::class)->annotate($this->manager->entries($this->manager->manager($u), $d['from'], $d['to'], $project)
                 ->when($person, fn ($c) => $c->where('user_id', $person))
-                ->when($customer, fn ($c) => $c->filter(fn ($e) => (int) $e->project->customer_id === $customer))->values();
+                ->when($customer, fn ($c) => $c->filter(fn ($e) => (int) $e->project->customer_id === $customer))->values());
         }
         $q = TimeEntry::with('project.customer', 'user:id,name', 'timesheet:id,status,stage')->where('running', false)->whereBetween('work_date', [$d['from'], $d['to']])
             ->when($project, fn ($x) => $x->where('project_id', $project))
@@ -39,7 +39,7 @@ class HoursReportService
         } else {
             $q->where('user_id', $u->id);
         }
-        return $q->get();
+        return app(EntryApprovalService::class)->annotate($q->get());
     }
 
     /** @return array{group:string, rows:array<int,array>, total:array} */
@@ -61,9 +61,10 @@ class HoursReportService
     /** Estado de la hoja de la entrada, en cuatro: aprobada, enviada (esperando aprobación), devuelta o borrador. */
     private function state(TimeEntry $e): string
     {
-        return match ($e->timesheet?->status) {
+        // Por línea: una hoja enviada a medias ya tiene líneas aprobadas (el cliente de ese servicio aprobó su parte).
+        return match ($e->approval_state ?? $e->timesheet?->status) {
             'approved' => 'approved',
-            'submitted' => 'submitted',
+            'pending', 'submitted' => 'submitted',
             'returned' => 'returned',
             default => 'draft',
         };

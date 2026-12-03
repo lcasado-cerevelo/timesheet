@@ -138,8 +138,9 @@ class SheetController extends Controller
     public function review(Request $request)
     {
         $scope = Timesheet::query()->where('company_id', $request->user()->company_id);
-        return response()->json($this->review->run($request, $scope, fn ($s) => $this->payload($s) + $this->review->extras($s)
-            + ['approver' => $s->approver ? ['id' => $s->approver->id, 'name' => $s->approver->name] : null]));
+        // Dueño y oficina ven el estado por línea: una hoja a medias sale en Pendientes con lo que falta y en Aprobadas con lo ya aprobado.
+        return response()->json($this->review->run($request, $scope, fn ($s, $bucket = null, $lines = null) => array_replace($this->payload($s), $this->review->extras($s, $lines),
+            ['approver' => $s->approver ? ['id' => $s->approver->id, 'name' => $s->approver->name] : null]), null, null, true));
     }
 
     /** Hojas pendientes de aprobar (dueño de la compañía). */

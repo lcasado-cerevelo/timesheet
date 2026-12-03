@@ -40,19 +40,23 @@ class ClientTimesheetService
             ->when(empty($opts['include_non_billable']), fn ($x) => $x->where('billable', true))
             ->orderBy('work_date')->orderBy('start_time')->orderBy('id');
         if (empty($opts['include_pending'])) {
-            $q->whereHas('timesheet', fn ($t) => $t->where('status', Timesheet::APPROVED));
+            // Horas aprobadas, no semanas aprobadas: una hoja a medias (el cliente A aprobó su parte y el B no) aporta las líneas ya aprobadas.
+            $q->whereHas('timesheet', fn ($t) => $t->whereIn('status', [Timesheet::SUBMITTED, Timesheet::APPROVED]));
         } elseif (! empty($opts['released_only'])) {
             // El gerente de proyecto no ve borradores ni lo que sigue en la etapa interna.
             $q->whereHas('timesheet', fn ($t) => $t->whereIn('status', [Timesheet::SUBMITTED, Timesheet::APPROVED])->releasedToExternal());
         }
-        $entries = $q->get();
+        $entries = app(EntryApprovalService::class)->annotate($q->get());
+        if (empty($opts['include_pending'])) {
+            $entries = $entries->filter(fn ($e) => $e->approval_state === 'approved')->values();
+        }
         $showAmounts = ! empty($opts['show_amounts']);
 
         $projects = [];
         foreach ($entries->groupBy('project_id')->sortKeys() as $rows) {
             $p = $rows->first()->project;
             $lines = $rows->map(function (TimeEntry $e) use ($p, $showAmounts) {
-                $approved = $e->timesheet->status === Timesheet::APPROVED;
+                $approved = $e->approval_state === 'approved';
                 $times = $e->enteredAs() === 'times';
                 return [
                     'date' => $e->work_date->toDateString(),
@@ -91,7 +95,7 @@ class ClientTimesheetService
             'total_hours' => round(array_sum(array_column($projects, 'hours')), 2),
             'total_amount' => $showAmounts ? round(array_sum(array_column($projects, 'amount')), 2) : null,
             'show_amounts' => $showAmounts,
-            'has_pending' => $entries->contains(fn ($e) => $e->timesheet->status !== Timesheet::APPROVED),
+            'has_pending' => $entries->contains(fn ($e) => $e->approval_state !== 'approved'),
             'approved_by' => $approvers,
             'signatures' => $signatures,
             'entry_count' => $entries->count(),

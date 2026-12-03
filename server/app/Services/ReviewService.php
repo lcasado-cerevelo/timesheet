@@ -33,12 +33,13 @@ class ReviewService
     ];
 
     /**
-     * @param callable(Timesheet):array $present convierte una hoja en su resumen
+     * @param callable(Timesheet,?string,?Collection):array $present convierte una hoja en su resumen (recibe el estado en que se muestra y, por línea, las líneas de ese estado)
      * @param callable(Timesheet):?string|null $classify dónde cae cada hoja (pending|approved|returned|null); por omisión, según su estado
      * @param callable(Timesheet):iterable|null $entriesOf las líneas de la hoja que esta persona puede ver (por omisión, todas)
+     * @param bool $byLine una hoja enviada a medias sale en Pendientes con sus líneas pendientes y en Aprobadas con las ya aprobadas (estado por línea)
      * @return array{sheets:array, counts:array, options:array}
      */
-    public function run(Request $request, \Illuminate\Database\Eloquent\Builder $scope, callable $present, ?callable $classify = null, ?callable $entriesOf = null): array
+    public function run(Request $request, \Illuminate\Database\Eloquent\Builder $scope, callable $present, ?callable $classify = null, ?callable $entriesOf = null, bool $byLine = false): array
     {
         $f = $request->validate(self::FILTERS);
         $status = $f['status'] ?? 'pending';
@@ -59,25 +60,59 @@ class ReviewService
 
         $inPeriod = fn (Timesheet $s) => (empty($f['from']) || $s->week_ending->toDateString() >= $f['from'])
             && (empty($f['to']) || $s->week_ending->toDateString() <= $f['to']);
-        $is = $classify
-            ? fn (Timesheet $s, string $k) => $classify($s) === $k
-            : fn (Timesheet $s, string $k) => $s->status === self::STATUS[$k];
+        $byStatus = fn (Timesheet $s) => array_search($s->status, self::STATUS, true) ?: null;
 
-        $pending = $all->filter(fn ($s) => $is($s, 'pending') && $inPeriod($s));
-        $approved = $all->filter(fn ($s) => $is($s, 'approved') && $inPeriod($s));
-        $returned = $all->filter(fn ($s) => $is($s, 'returned') && $inPeriod($s));
+        // Estado de cada línea de las hojas enviadas (solo con $byLine): approved | pending.
+        $lineState = [];
+        if ($byLine) {
+            $approval = app(EntryApprovalService::class);
+            foreach ($all as $s) {
+                if ($s->status === Timesheet::SUBMITTED) {
+                    $lineState[$s->id] = $approval->states($s);
+                }
+            }
+        }
+        // En qué estados se muestra una hoja: normalmente uno; por línea, una hoja enviada a medias sale en dos.
+        $bucketsOf = function (Timesheet $s) use ($classify, $byLine, $lineState, $mine, $byStatus): array {
+            if ($byLine && isset($lineState[$s->id])) {
+                $lines = $mine($s);
+                if ($lines->isEmpty()) {
+                    return ['pending'];
+                }
+                $out = [];
+                foreach (['pending', 'approved'] as $b) {
+                    if ($lines->contains(fn ($e) => ($lineState[$s->id][$e->id] ?? 'pending') === $b)) {
+                        $out[] = $b;
+                    }
+                }
+                return $out;
+            }
+            $k = $classify ? $classify($s) : $byStatus($s);
+            return $k ? [$k] : [];
+        };
+        $linesOf = fn (Timesheet $s, string $bucket): ?Collection => ($byLine && isset($lineState[$s->id]))
+            ? $mine($s)->filter(fn ($e) => ($lineState[$s->id][$e->id] ?? 'pending') === $bucket)->values() : null;
+
+        $rows = ['pending' => collect(), 'approved' => collect(), 'returned' => collect()];
+        foreach ($all->filter($inPeriod) as $s) {
+            foreach ($bucketsOf($s) as $b) {
+                $rows[$b]->push($s);
+            }
+        }
+        $pending = $rows['pending']; $approved = $rows['approved']; $returned = $rows['returned'];
 
         $pick = match ($status) {
-            'pending' => $pending->sortBy([['submitted_at', 'asc'], ['id', 'asc']]),
-            'approved' => $approved->sortByDesc(fn ($s) => $s->decided_at?->timestamp ?? 0),
-            'returned' => $returned->sortByDesc(fn ($s) => $s->decided_at?->timestamp ?? 0),
-            default => $pending->sortBy([['submitted_at', 'asc'], ['id', 'asc']])->values()
-                ->concat($approved->concat($returned)->sortByDesc(fn ($s) => $s->week_ending->toDateString().'|'.str_pad((string) $s->id, 10, '0', STR_PAD_LEFT))),
+            'pending' => $pending->sortBy([['submitted_at', 'asc'], ['id', 'asc']])->map(fn ($s) => [$s, 'pending']),
+            'approved' => $approved->sortByDesc(fn ($s) => $s->decided_at?->timestamp ?? 0)->map(fn ($s) => [$s, 'approved']),
+            'returned' => $returned->sortByDesc(fn ($s) => $s->decided_at?->timestamp ?? 0)->map(fn ($s) => [$s, 'returned']),
+            default => $pending->sortBy([['submitted_at', 'asc'], ['id', 'asc']])->values()->map(fn ($s) => [$s, 'pending'])
+                ->concat($approved->map(fn ($s) => [$s, 'approved'])->concat($returned->map(fn ($s) => [$s, 'returned']))
+                    ->sortByDesc(fn ($p) => $p[0]->week_ending->toDateString().'|'.str_pad((string) $p[0]->id, 10, '0', STR_PAD_LEFT))),
         };
 
         return [
-            // bucket: en qué estado cae cada hoja para quien mira (la web pide todo de una vez y cambia de estado y de fechas sin volver a pedir).
-            'sheets' => $pick->values()->map(fn (Timesheet $s) => $present($s) + ['bucket' => $is($s, 'pending') ? 'pending' : ($is($s, 'approved') ? 'approved' : 'returned')])->values()->all(),
+            // bucket: en qué estado cae cada fila para quien mira (la web pide todo de una vez y cambia de estado y de fechas sin volver a pedir).
+            'sheets' => $pick->values()->map(fn (array $p) => $present($p[0], $p[1], $linesOf($p[0], $p[1])) + ['bucket' => $p[1]])->values()->all(),
             'counts' => [
                 'pending' => $pending->count(),
                 'approved' => $approved->count(),
@@ -117,10 +152,10 @@ class ReviewService
         return ['projects' => $sorted($projects), 'services' => $sorted($services), 'tasks' => $sorted($tasks)];
     }
 
-    /** Campos extra de la lista: tipo de persona, número de empleado, proyectos con horas y desglose de horas. */
-    public function extras(Timesheet $s): array
+    /** Campos extra de la lista: tipo de persona, número de empleado, proyectos con horas y desglose de horas (de $lines si se dan). */
+    public function extras(Timesheet $s, ?Collection $lines = null): array
     {
-        $entries = $s->relationLoaded('entries') ? $s->entries : $s->entries()->with('project')->get();
+        $entries = $lines ?? ($s->relationLoaded('entries') ? $s->entries : $s->entries()->with('project')->get());
         return [
             'worker_type' => $s->user->worker_type,
             'employee_number' => $s->user->employee_number,
