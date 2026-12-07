@@ -10,8 +10,8 @@ body{font-family:'DejaVu Sans',sans-serif;font-size:10px;color:#222}
 h1{font-size:19px;margin:0;color:{{ $brand['color_primary'] }}}
 h2{font-size:12px;margin:14px 0 4px;color:{{ $brand['color_primary'] }}}
 table{width:100%;border-collapse:collapse;table-layout:fixed}
-th{background:{{ $brand['color_primary'] }};color:#fff;text-align:left;padding:5px 6px;font-size:9px}
-td{padding:5px 6px;border-bottom:1px solid #ddd;vertical-align:top;word-wrap:break-word;overflow-wrap:break-word}
+th{background:{{ $brand['color_primary'] }};color:#fff;text-align:left;padding:5px 5px;font-size:9px}
+td{padding:4px 5px;border-bottom:1px solid #ddd;vertical-align:top;word-wrap:break-word;overflow-wrap:break-word}
 .r{text-align:right}.sub td{border-bottom:0;font-weight:bold;background:#f3f4f6}
 .tot td{font-size:12px;font-weight:bold;border-top:2px solid {{ $brand['color_primary'] }};border-bottom:0}
 .meta td{border:0;padding:1px 0}
@@ -40,8 +40,7 @@ td{padding:5px 6px;border-bottom:1px solid #ddd;vertical-align:top;word-wrap:bre
 @foreach($d['projects'] as $p)
 <h2>{{ $p['code'] }} · {{ $p['name'] }}</h2>
 <table>
-<colgroup><col style="width:11%"><col style="width:17%">@if($p['has_times'])<col style="width:13%">@endif<col style="width:8%"><col>@if($d['show_amounts'])<col style="width:11%">@endif</colgroup>
-<tr><th>{{ __('Fecha') }}</th><th>{{ __('Persona') }}</th>@if($p['has_times'])<th>{{ __('Horario') }}</th>@endif<th class="r">{{ __('Horas') }}</th><th>{{ __('Descripción') }}</th>@if($d['show_amounts'])<th class="r">{{ __('Importe') }}</th>@endif</tr>
+<tr><th style="width:10%">{{ __('Fecha') }}</th><th style="width:13%">{{ __('Persona') }}</th>@if($p['has_times'])<th style="width:11%">{{ __('Horario') }}</th>@endif<th class="r" style="width:7%">{{ __('Horas') }}</th><th>{{ __('Descripción') }}</th>@if($d['show_amounts'])<th class="r" style="width:10%">{{ __('Importe') }}</th>@endif</tr>
 @foreach($p['lines'] as $l)
 <tr>
 <td>{{ $l['date'] }}</td>
